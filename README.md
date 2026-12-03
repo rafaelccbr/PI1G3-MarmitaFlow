@@ -99,4 +99,5 @@ GitHub Pages sozinho não executa a API e não pode hospedar esta versão comple
 - `tests/`: regras do carrinho e testes da API.
 - `public/assets/`: imagens do projeto.
 
+
 Desenvolvido para fins acadêmicos. Todos os direitos reservados à equipe.
