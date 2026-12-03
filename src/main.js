@@ -8,7 +8,7 @@ import { sounds } from './audio.js';
 // Importação das Telas Independentes
 import { renderPlatformHome } from './views/PlatformHome.js';
 import { renderRestaurantMenu, resetMenuState } from './views/RestaurantMenu.js';
-import { renderAdminDashboard } from './views/AdminDashboard.js';
+import { renderAdminDashboard, refreshAdminPerformance } from './views/AdminDashboard.js';
 import { renderAdminLogin } from './views/AdminLogin.js';
 import { renderCreateRestaurant } from './views/CreateRestaurant.js';
 import { renderKitchenView } from './views/KitchenView.js';
@@ -147,6 +147,7 @@ function initApp() {
       return;
     }
     const editing = document.querySelector('input:focus, textarea:focus, select:focus, #modal-cart-overlay, #modal-checkout-overlay, #modal-customization-overlay');
+    if (route === 'admin') refreshAdminPerformance(document.getElementById('view-root'));
     if (!editing && ['plataforma', 'cardapio'].includes(route)) renderActiveRoute();
   });
 }

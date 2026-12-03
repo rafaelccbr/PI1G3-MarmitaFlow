@@ -1,5 +1,7 @@
 // MarmitaFlow - Cardápio Independente do Restaurante (Página Pública do Cliente)
 import { store, CUSTOMIZATION_OPTIONS } from '../store.js';
+import { compatibleCartOptions, resolveProductOptions } from '../product-options.js';
+import { productOptionsMarkup, readOptionSelection, optionSummaryMarkup } from './ProductOptionsMenu.js';
 import { sounds } from '../audio.js';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
@@ -269,7 +271,7 @@ function renderCustomizationModalHtml(product) {
       <div class="modal-content-card modal-lg">
         <div class="modal-header-bar">
           <div>
-            <h3>Monte Sua Marmita: ${escapeHTML(product.name)}</h3>
+            <h3>${product.optionGroups ? 'Personalize' : 'Monte Sua Marmita:'} ${escapeHTML(product.name)}</h3>
             <span style="font-size: 0.82rem; color: var(--text-muted);">Escolha suas preferências para prepararmos no capricho</span>
           </div>
           <button class="modal-close-btn" id="btn-close-custom-modal">&times;</button>
@@ -279,6 +281,7 @@ function renderCustomizationModalHtml(product) {
           ${pendingReplacement ? `<p class="availability-warning" role="status">Você está substituindo ${pendingReplacement.qty} unidade(s) de ${escapeHTML(pendingReplacement.productName)}. A troca só será feita ao confirmar; o total será recalculado com o novo prato.</p>` : ''}
           <!-- Tamanho -->
           <p class="selection-description">${escapeHTML(product.description)}</p>
+          ${product.optionGroups ? productOptionsMarkup(product.optionGroups, custom.selection) : `
           <div class="cust-step-box">
             <div class="cust-step-header">
               <span class="cust-step-title">1. Escolha o Tamanho da Marmita</span>
@@ -398,10 +401,11 @@ function renderCustomizationModalHtml(product) {
             </div>
           </div>
 
+          `}
           <!-- Observações -->
           <div class="cust-step-box">
             <div class="cust-step-header">
-              <span class="cust-step-title">7. Observações para a Cozinha</span>
+              <span class="cust-step-title">${product.optionGroups ? '' : '7. '}Observações para a Cozinha</span>
             </div>
             <textarea 
               id="cust-notes-input" 
@@ -415,7 +419,7 @@ function renderCustomizationModalHtml(product) {
 
         <div class="modal-footer-bar">
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Subtotal da Marmita:</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Subtotal do item:</div>
             <div id="cust-current-price" aria-live="polite" style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: var(--color-primary);">
               R$ ${calculateCurrentCustomizationPrice(product, custom).toFixed(2).replace('.', ',')}
             </div>
@@ -438,7 +442,9 @@ function renderAlternativeHtml(productId, restaurantId, cartItemId = '') {
 }
 
 function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaurant) {
-  const unavailableItems = cart.filter(item => !store.products.some(p => p.id === item.productId && p.restaurantId === restaurant.id && p.available));
+  const menuProducts = store.getProductsByRestaurant(restaurant.id);
+  const canUpdate = item => menuProducts.some(p => p.id === item.productId && p.available);
+  const unavailableItems = cart.filter(item => !menuProducts.some(p => p.id === item.productId && p.available && compatibleCartOptions(p, item)));
   return `
     <div class="modal-overlay" id="modal-cart-overlay">
       <div class="modal-content-card cart-sheet">
@@ -479,12 +485,13 @@ function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaur
                     <h4 class="cart-item-title">${escapeHTML(item.productName)}</h4>
                     ${unavailableItems.includes(item) ? `
                       <div class="availability-warning">
-                        <p>Este item não está disponível.</p>
-                        ${renderAlternativeHtml(item.productId, restaurant.id, item.cartItemId)}
+                        <p>${canUpdate(item) ? 'As opções deste item mudaram.' : 'Este item não está disponível.'}</p>
+                        ${canUpdate(item) ? `<button type="button" class="btn-secondary stock-alternative" data-product-id="${item.productId}" data-cart-item-id="${item.cartItemId}">Atualizar escolhas</button>` : renderAlternativeHtml(item.productId, restaurant.id, item.cartItemId)}
                         <button type="button" class="btn-secondary remove-unavailable-item" data-id="${item.cartItemId}">Remover item</button>
                       </div>
                     ` : ''}
                     ${item.size ? `<div class="cart-spec">${escapeHTML(item.size)}</div>` : ''}
+                    ${optionSummaryMarkup(item.optionSummary, 'cart-spec')}
                     ${item.protein ? `<div class="cart-spec">Proteína: ${escapeHTML(item.protein)}</div>` : ''}
                     ${item.base ? `<div class="cart-spec">Base: ${escapeHTML(item.base)}</div>` : ''}
                     ${item.sides && item.sides.length > 0 ? `<div class="cart-spec">Acompanhamentos: ${escapeHTML(item.sides.join(', '))}</div>` : ''}
@@ -719,6 +726,7 @@ function renderOrderTrackerModalHtml(orderId, restaurant, navigateTo) {
               <div style="margin-bottom: 8px; font-size: 0.88rem;">
                 <strong>${it.qty}x ${escapeHTML(it.productName)}</strong>
                 ${it.size ? `<span style="color: var(--text-muted); font-size: 0.78rem;"> • ${escapeHTML(it.size)}</span>` : ''}
+                ${optionSummaryMarkup(it.optionSummary, 'cart-spec')}
               </div>
             `).join('')}
             <div style="border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-weight: 800;">
@@ -739,6 +747,7 @@ function renderOrderTrackerModalHtml(orderId, restaurant, navigateTo) {
 }
 
 function calculateCurrentCustomizationPrice(product, custom) {
+  if (product.optionGroups) return resolveProductOptions(product, custom.selection, { partial: true })?.unitPrice ?? product.price;
   let total = product.price;
   if (custom.size?.price) total += custom.size.price;
   if (custom.protein?.price) total += custom.protein.price;
@@ -807,7 +816,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
 
       if (product.isCustomizable) {
         selectedProductForCustomization = product;
-        currentCustomization = {
+        currentCustomization = product.optionGroups ? { selection: [], notes: '' } : {
           size: CUSTOMIZATION_OPTIONS.sizes.find(s => s.default) || CUSTOMIZATION_OPTIONS.sizes[0],
           protein: CUSTOMIZATION_OPTIONS.proteins.find(p => p.default) || CUSTOMIZATION_OPTIONS.proteins[0],
           base: CUSTOMIZATION_OPTIONS.bases.find(b => b.default) || CUSTOMIZATION_OPTIONS.bases[0],
@@ -915,13 +924,32 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         container.querySelector('#cust-sides-count').textContent = `${currentCustomization.sides.length}/2 selecionados`;
         container.querySelector('#cust-current-price').textContent = `R$ ${calculateCurrentCustomizationPrice(selectedProductForCustomization, currentCustomization).toFixed(2).replace('.', ',')}`;
     };
-    container.querySelectorAll('.cust-option-item').forEach(item => {
+    container.querySelectorAll('.cust-option-item[data-type]').forEach(item => {
       item.addEventListener('click', () => selectCustomizationOption(item));
       // Arrow keys change native radio groups without firing a click.
       item.querySelector('input[type="radio"]')?.addEventListener('change', event => {
         if (event.target.checked && !item.classList.contains('selected')) selectCustomizationOption(item);
       });
     });
+    const dialog = container.querySelector('#modal-customization-overlay');
+    if (selectedProductForCustomization.optionGroups) {
+      dialog.addEventListener('change', event => {
+        const choice = event.target;
+        const fieldset = choice.closest('[data-option-group]');
+        if (!fieldset) return;
+        const product = selectedProductForCustomization;
+        const selection = readOptionSelection(dialog);
+        if (!resolveProductOptions(product, selection, { partial: true })) {
+          choice.checked = false;
+          const group = product.optionGroups.find(group => group.id === fieldset.dataset.optionGroup);
+          showMenuToast(`Escolha até ${group.max} opção(ões) em ${group.label}.`);
+          return;
+        }
+        currentCustomization.selection = selection;
+        fieldset.querySelectorAll('input').forEach(input => input.parentElement.classList.toggle('selected', input.checked));
+        dialog.querySelector('#cust-current-price').textContent = `R$ ${calculateCurrentCustomizationPrice(product, currentCustomization).toFixed(2).replace('.', ',')}`;
+      });
+    }
 
     container.querySelector('#btn-confirm-add-cart')?.addEventListener('click', () => {
       if (!store.getRestaurantById(restaurant.id)?.isOpen || !store.products.some(p => p.id === selectedProductForCustomization.id && p.restaurantId === restaurant.id && p.available)) {
@@ -936,16 +964,29 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
       const notes = notesField ? notesField.value : '';
       const unitPrice = calculateCurrentCustomizationPrice(selectedProductForCustomization, currentCustomization);
 
-      if (pendingReplacement) store.removeFromCart(pendingReplacement.cartItemId);
-      store.addToCart({
-        productId: selectedProductForCustomization.id,
-        productName: selectedProductForCustomization.name,
+      const product = selectedProductForCustomization;
+      const configured = product.optionGroups && resolveProductOptions(product, currentCustomization.selection);
+      if (product.optionGroups && !configured) {
+        const missing = product.optionGroups.find(group => (currentCustomization.selection.find(item => item.groupId === group.id)?.optionIds.length || 0) < group.min);
+        if (missing) {
+          dialog.querySelector(`[data-option-group="${missing.id}"] input`)?.focus();
+          showMenuToast(`Escolha pelo menos ${missing.min} opção(ões) em ${missing.label}.`);
+        }
+        return;
+      }
+      const choices = configured ? { selection: currentCustomization.selection, optionSummary: configured.summary } : {
         size: currentCustomization.size.name,
         protein: currentCustomization.protein.name,
         base: currentCustomization.base.name,
         beans: currentCustomization.beans.name,
         sides: currentCustomization.sides.map(s => s.name),
-        addons: currentCustomization.addons.map(a => a.name),
+        addons: currentCustomization.addons.map(a => a.name)
+      };
+      if (pendingReplacement) store.removeFromCart(pendingReplacement.cartItemId);
+      store.addToCart({
+        productId: product.id,
+        productName: product.name,
+        ...choices,
         notes: notes,
         unitPrice: unitPrice,
         qty: pendingReplacement?.qty || 1

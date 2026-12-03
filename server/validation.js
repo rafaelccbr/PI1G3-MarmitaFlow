@@ -1,4 +1,5 @@
 import { CUSTOMIZATION_OPTIONS } from '../src/data/catalog.js';
+import { OPTION_LIMITS, resolveProductOptions } from '../src/product-options.js';
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -36,6 +37,37 @@ export function restaurantUpdates(input) {
   }
   return output;
 }
+function validateGroups(groups) {
+  const fail = () => { throw new HttpError(400, 'Revise os grupos, as opções e os limites de escolha do item.'); };
+  if (!Array.isArray(groups) || !groups.length || groups.length > OPTION_LIMITS.groups) fail();
+  const uniqueId = (id, ids) => {
+    if (typeof id !== 'string' || !/^[a-z0-9-]{1,64}$/i.test(id) || ids.has(id)) fail();
+    ids.add(id);
+    return id;
+  };
+  const groupIds = new Set();
+  return groups.map(group => {
+    if (!group || !Array.isArray(group.options) || !group.options.length || group.options.length > OPTION_LIMITS.choices
+      || !Number.isInteger(group.min) || !Number.isInteger(group.max)
+      || group.min < 0 || group.max < Math.max(1, group.min) || group.max > group.options.length) fail();
+    const ids = new Set();
+    return {
+      id: uniqueId(group.id, groupIds),
+      label: text(group.label, 'nome do grupo', OPTION_LIMITS.label),
+      min: group.min,
+      max: group.max,
+      options: group.options.map(option => {
+        if (!option || !Number.isFinite(option.price)) fail();
+        return {
+          id: uniqueId(option.id, ids),
+          label: text(option.label, 'nome da opção', OPTION_LIMITS.label),
+          price: money(option.price, 'o acréscimo')
+        };
+      })
+    };
+  });
+}
+
 export function productUpdates(input, existing = {}) {
   const output = { ...existing };
   for (const key of ['name', 'category', 'description', 'badge']) {
@@ -47,7 +79,13 @@ export function productUpdates(input, existing = {}) {
     if (typeof input[key] !== 'boolean') throw new HttpError(400, 'Disponibilidade inválida.');
     output[key] = input[key];
   }
+  if ('optionGroups' in input) {
+    if (input.optionGroups === null) delete output.optionGroups;
+    else output.optionGroups = validateGroups(input.optionGroups);
+  }
+  if (output.optionGroups && !output.isCustomizable) throw new HttpError(400, 'Escolha o tipo personalizável para usar grupos de opções.');
   if (!output.name || !output.category || !Number.isFinite(output.price)) throw new HttpError(400, 'Preencha nome, categoria e preço do prato.');
+  if ('category' in input && output.category === 'Todos') throw new HttpError(400, 'Escolha um nome de categoria diferente de Todos.');
   return output;
 }
 export function priceOrderItems(items, products, restaurantId) {
@@ -58,7 +96,14 @@ export function priceOrderItems(items, products, restaurantId) {
     if (!product?.available) throw new HttpError(409, 'Há itens indisponíveis na sacola. Remova ou escolha uma alternativa.');
     let cents = Math.round(product.price * 100);
     const result = { productId: product.id, productName: product.name, restaurantId, qty: item.qty };
-    if (product.isCustomizable) {
+    if (product.optionGroups) {
+      const configured = resolveProductOptions(product, item.selection);
+      if (!configured) throw new HttpError(409, 'As opções do item mudaram ou estão incompletas. Revise a sacola.');
+      result.optionSummary = configured.summary;
+      cents = Math.round(configured.unitPrice * 100);
+    } else if (item.selection || (!product.isCustomizable && item.size)) {
+      throw new HttpError(409, 'A montagem do item mudou. Revise a sacola.');
+    } else if (product.isCustomizable) {
       for (const [key, group] of [['size', 'sizes'], ['protein', 'proteins'], ['base', 'bases'], ['beans', 'beans']]) {
         const option = CUSTOMIZATION_OPTIONS[group].find(o => o.name === item[key]);
         if (!option) throw new HttpError(400, 'Escolha as opções de montagem da marmita.');

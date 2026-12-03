@@ -2,8 +2,12 @@
 import { store } from '../store.js';
 import QRCode from 'qrcode';
 import { applyRestaurantTheme, restaurantMenuUrl, escapeHTML, asyncAction } from '../ui.js';
+import { productOptionsEditor, attachProductOptionsEditor, readProductOptions } from './ProductOptionsEditor.js';
+import { performancePanel, updatePerformance } from './AdminPerformance.js';
+import '../admin-tools.css';
 
-let activeAdminTab = 'branding'; // 'branding', 'menu', 'stock', 'qrcode'
+let activeAdminTab = 'branding';
+let performancePeriod = 30;
 let editingProductId = null;
 let isProductModalOpen = false;
 
@@ -66,7 +70,7 @@ export function renderAdminDashboard(container, navigateTo) {
         </div>
       </div>
 
-      <section class="restaurant-share-panel" aria-labelledby="share-heading">
+      <section class="restaurant-share-panel" aria-labelledby="share-heading" ${activeAdminTab === 'performance' ? 'hidden' : ''}>
         <div>
           <h2 id="share-heading">Seu link para receber pedidos</h2>
           <p>O cliente abre direto o cardápio, com a sua marca e seus pratos.</p>
@@ -80,7 +84,7 @@ export function renderAdminDashboard(container, navigateTo) {
       </section>
 
       <!-- MÉTRICAS DO RESTAURANTE -->
-      <div class="admin-metrics-grid">
+      <div class="admin-metrics-grid" ${activeAdminTab === 'performance' ? 'hidden' : ''}>
         <div class="metric-card">
           <div class="metric-icon" style="background: rgba(255, 107, 0, 0.1); color: var(--color-primary);">📋</div>
           <div>
@@ -118,6 +122,9 @@ export function renderAdminDashboard(container, navigateTo) {
 
       <!-- ABAS DO PAINEL -->
       <div class="owner-tabs-nav">
+        <button class="owner-tab-item ${activeAdminTab === 'performance' ? 'active' : ''}" data-tab="performance">
+          Desempenho
+        </button>
         <button class="owner-tab-item ${activeAdminTab === 'branding' ? 'active' : ''}" data-tab="branding">
           🎨 Minha Marca & Configurações
         </button>
@@ -133,6 +140,7 @@ export function renderAdminDashboard(container, navigateTo) {
       </div>
 
       <!-- ABA 1: CONFIGURAÇÕES DA MARCA & PIX -->
+      ${activeAdminTab === 'performance' ? performancePanel(performancePeriod) : ''}
       ${activeAdminTab === 'branding' ? `
         <div class="owner-card-panel">
           <h3 style="font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 6px;">
@@ -281,7 +289,7 @@ export function renderAdminDashboard(container, navigateTo) {
                     </td>
                     <td>
                       <span style="font-size: 0.8rem; color: var(--text-muted);">
-                        ${prod.isCustomizable ? '🍱 Montável' : '📦 Item Pronto'}
+                        ${prod.optionGroups ? 'Personalizável' : prod.isCustomizable ? 'Montável' : 'Item direto'}
                       </span>
                     </td>
                     <td>
@@ -395,10 +403,12 @@ export function renderAdminDashboard(container, navigateTo) {
 
 function renderProductModalHtml(editId, restaurant) {
   const prod = editId ? store.products.find(p => p.id === editId) : null;
+  const categories = new Set(store.getProductsByRestaurant(restaurant.id).map(product => product.category));
+  const type = prod?.optionGroups ? 'custom' : prod?.isCustomizable ? 'legacy' : 'direct';
 
   return `
     <div class="modal-overlay" id="modal-product-overlay">
-      <div class="modal-content-card" style="max-width: 500px;">
+      <div class="modal-content-card product-editor-dialog">
         <div class="modal-header-bar">
           <h3>${prod ? 'Editar Prato' : 'Adicionar Novo Prato'}</h3>
           <button class="modal-close-btn" id="btn-close-prod-modal">&times;</button>
@@ -414,19 +424,15 @@ function renderProductModalHtml(editId, restaurant) {
             <div class="form-grid-2" style="margin-bottom: 14px;">
               <div class="form-group">
                 <label class="form-label">Categoria</label>
-                <select id="m-prod-category" class="form-select">
-                  <option value="Marmitas Tradicionais" ${prod?.category === 'Marmitas Tradicionais' ? 'selected' : ''}>Marmitas Tradicionais</option>
-                  <option value="Linha Fit & Equilíbrio" ${prod?.category === 'Linha Fit & Equilíbrio' ? 'selected' : ''}>Linha Fit & Equilíbrio</option>
-                  <option value="Marmitas Gourmet" ${prod?.category === 'Marmitas Gourmet' ? 'selected' : ''}>Marmitas Gourmet</option>
-                  <option value="Personalizável" ${prod?.category === 'Personalizável' ? 'selected' : ''}>Personalizável</option>
-                  <option value="Bebidas" ${prod?.category === 'Bebidas' ? 'selected' : ''}>Bebidas</option>
-                  <option value="Sobremesas" ${prod?.category === 'Sobremesas' ? 'selected' : ''}>Sobremesas</option>
-                </select>
+                <input id="m-prod-category" class="form-input" list="m-prod-categories" maxlength="200" placeholder="Digite ou escolha uma categoria" value="${escapeHTML(prod?.category || '')}" required>
+                <datalist id="m-prod-categories">
+                  ${[...categories].map(category => `<option value="${escapeHTML(category)}"></option>`).join('')}
+                </datalist>
               </div>
 
               <div class="form-group">
                 <label class="form-label">Preço (R$)</label>
-                <input type="number" step="0.10" id="m-prod-price" class="form-input" value="${prod?.price || 28.00}" required />
+                <input type="number" min="0" step="0.01" id="m-prod-price" class="form-input" value="${prod?.price ?? ''}" required />
               </div>
             </div>
 
@@ -457,11 +463,13 @@ function renderProductModalHtml(editId, restaurant) {
               <div class="form-group">
                 <label class="form-label">Tipo de Item</label>
                 <select id="m-prod-customizable" class="form-select">
-                  <option value="true" ${prod?.isCustomizable !== false ? 'selected' : ''}>Marmita Montável (Arroz, feijão, guarnições)</option>
-                  <option value="false" ${prod?.isCustomizable === false ? 'selected' : ''}>Item Direto (Bebida, sobremesa)</option>
+                  <option value="direct" ${type === 'direct' ? 'selected' : ''}>Item direto</option>
+                  <option value="custom" ${type === 'custom' ? 'selected' : ''}>Item personalizável</option>
+                  <option value="legacy" ${type === 'legacy' ? 'selected' : ''}>Marmita montável com opções padrão</option>
                 </select>
               </div>
             </div>
+            ${productOptionsEditor(prod?.optionGroups)}
           </div>
 
           <div class="modal-footer-bar">
@@ -480,8 +488,17 @@ function attachAdminEvents(container, restaurant, navigateTo) {
     btn.addEventListener('click', () => {
       activeAdminTab = btn.dataset.tab;
       renderAdminDashboard(container, navigateTo);
+      container.querySelector(`.owner-tab-item[data-tab="${activeAdminTab}"]`)?.focus({ preventScroll: true });
     });
   });
+  const performanceFilter = container.querySelector('#performance-period');
+  if (performanceFilter) {
+    performanceFilter.addEventListener('change', () => {
+      performancePeriod = Number(performanceFilter.value);
+      refreshAdminPerformance(container);
+    });
+    refreshAdminPerformance(container);
+  }
 
   // Ações do cabeçalho
   const copyPublicLink = async () => {
@@ -637,8 +654,11 @@ function attachAdminEvents(container, restaurant, navigateTo) {
       });
     });
 
-    container.querySelector('#dash-product-form')?.addEventListener('submit', asyncAction(async (e) => {
+    const productForm = container.querySelector('#dash-product-form');
+    if (productForm) attachProductOptionsEditor(productForm);
+    productForm?.addEventListener('submit', asyncAction(async (e) => {
       e.preventDefault();
+      const type = container.querySelector('#m-prod-customizable').value;
       const productData = {
         restaurantId: restaurant.id,
         name: container.querySelector('#m-prod-name').value,
@@ -647,7 +667,8 @@ function attachAdminEvents(container, restaurant, navigateTo) {
         description: container.querySelector('#m-prod-desc').value,
         image: container.querySelector('#m-prod-image').value,
         badge: container.querySelector('#m-prod-badge').value,
-        isCustomizable: container.querySelector('#m-prod-customizable').value === 'true'
+        isCustomizable: type !== 'direct',
+        optionGroups: type === 'custom' ? readProductOptions(e.currentTarget) : null
       };
 
       if (editingProductId) {
@@ -662,6 +683,12 @@ function attachAdminEvents(container, restaurant, navigateTo) {
       renderAdminDashboard(container, navigateTo);
     }));
   }
+}
+
+export function refreshAdminPerformance(container) {
+  const panel = container?.querySelector('#performance-report');
+  const owner = store.getLoggedRestaurant();
+  if (panel && owner) updatePerformance(panel, store.getOrdersByRestaurant(owner.id));
 }
 
 function showDashToast(msg) {

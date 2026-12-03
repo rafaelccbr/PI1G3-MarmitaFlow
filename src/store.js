@@ -31,6 +31,7 @@ const safeStorage = {
 
 import { INITIAL_RESTAURANTS, INITIAL_PRODUCTS, CUSTOMIZATION_OPTIONS } from './data/catalog.js';
 import { apiRequest } from './api.js';
+import { compatibleCartOptions, resolveProductOptions } from './product-options.js';
 export { INITIAL_RESTAURANTS, INITIAL_PRODUCTS, CUSTOMIZATION_OPTIONS } from './data/catalog.js';
 
 class MultiTenantStore {
@@ -114,6 +115,13 @@ class MultiTenantStore {
     this.cart = this.cart.map(item => {
       const product = this.products.find(p => p.id === item.productId && p.restaurantId === item.restaurantId);
       if (!product) return item;
+      if (product.optionGroups) {
+        const configured = resolveProductOptions(product, item.selection);
+        if (!configured || (configured.unitPrice === item.unitPrice && JSON.stringify(configured.summary) === JSON.stringify(item.optionSummary))) return item;
+        changed = true;
+        return { ...item, unitPrice: configured.unitPrice, optionSummary: configured.summary };
+      }
+      if (!compatibleCartOptions(product, item)) return item;
       let cents = Math.round(product.price * 100);
       if (product.isCustomizable) {
         for (const [key, group] of [['size', 'sizes'], ['protein', 'proteins'], ['base', 'bases'], ['beans', 'beans']]) {
@@ -385,7 +393,7 @@ class MultiTenantStore {
     if (!restaurant?.isOpen) throw new Error('O restaurante está fechado no momento.');
     if (!Array.isArray(items) || items.length === 0) throw new Error('Sua sacola está vazia.');
     const unavailable = items.filter(item => !this.products.some(product =>
-      product.id === item.productId && product.restaurantId === restaurantId && product.available
+      product.id === item.productId && product.restaurantId === restaurantId && product.available && compatibleCartOptions(product, item)
     ));
     if (unavailable.length) throw new Error('Há itens indisponíveis na sacola. Remova ou escolha uma alternativa para continuar.');
     if (items.some(item => item.restaurantId !== restaurantId || !Number.isInteger(item.qty) || item.qty < 1)) {

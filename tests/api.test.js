@@ -52,6 +52,49 @@ const meal = () => ({
 });
 const orderData = (overrides = {}) => ({ restaurantId: 'rest-marmita-flow', requestId: crypto.randomUUID(), customerName: 'Cliente teste', customerPhone: '11999999999', address: 'Rua de teste, 10', orderType: 'delivery', paymentMethod: 'Pix', total: 34.9, items: [meal()], ...overrides });
 
+test('custom product choices are scoped, priced on the server, and saved as an order snapshot', async () => {
+  const { db, sqlite } = database();
+  try {
+    const owner = client(db);
+    const other = client(db);
+    const buyer = client(db);
+    assert.equal((await login(owner)).status, 200);
+    assert.equal((await login(other, 'nona@cantina.com')).status, 200);
+    const optionGroups = [
+      { id: 'ponto', label: 'Ponto', min: 1, max: 1, options: [{ id: 'ao-ponto', label: 'Ao ponto', price: 0 }] },
+      { id: 'extras', label: 'Extras', min: 0, max: 1, options: [{ id: 'bacon', label: 'Bacon', price: 3.45 }, { id: 'queijo', label: 'Queijo', price: 2 }] }
+    ];
+    const draft = { restaurantId: 'rest-marmita-flow', name: 'Hambúrguer', category: 'Lanches da casa', price: 20, isCustomizable: true, optionGroups };
+    assert.equal((await owner('/products', 'POST', { ...draft, optionGroups: [{ ...optionGroups[0], max: 2 }] })).status, 400);
+    const response = await owner('/products', 'POST', draft);
+    assert.equal(response.status, 200);
+    const product = response.data.product;
+    assert.equal(product.category, 'Lanches da casa');
+    const path = '/products/' + product.id;
+    assert.equal((await other(path, 'PATCH', { optionGroups: null })).status, 403);
+    const selection = [{ groupId: 'ponto', optionIds: ['ao-ponto'] }, { groupId: 'extras', optionIds: ['bacon'] }];
+    const checkout = (selected, total = 23.45) => buyer('/orders', 'POST', orderData({
+      orderType: 'pickup', total, items: [{ productId: product.id, qty: 1, unitPrice: 0, selection: selected, optionSummary: [] }]
+    }));
+    assert.equal((await checkout([])).status, 409);
+    assert.equal((await checkout([...selection, selection[0]])).status, 409);
+    assert.equal((await checkout([selection[0], { groupId: 'extras', optionIds: ['outro-restaurante'] }])).status, 409);
+    assert.equal((await checkout([selection[0], { groupId: 'extras', optionIds: ['bacon', 'queijo'] }])).status, 409);
+    assert.equal((await checkout(selection, 20)).status, 409);
+    const saved = await checkout(selection);
+    assert.equal(saved.status, 200);
+    assert.equal(saved.data.order.total, 23.45);
+    assert.deepEqual(saved.data.order.items[0].optionSummary, [
+      { label: 'Ponto', options: ['Ao ponto'] }, { label: 'Extras', options: ['Bacon'] }
+    ]);
+    assert.equal((await owner(path, 'PATCH', { optionGroups: [optionGroups[0]] })).status, 200);
+    assert.equal((await checkout(selection)).status, 409);
+    const old = (await owner('/state')).data.orders.find(order => order.id === saved.data.order.id);
+    assert.equal(old.items[0].optionSummary[1].options[0], 'Bacon');
+    assert.equal((await other('/state')).data.orders.some(order => order.id === old.id), false);
+  } finally { sqlite.close(); }
+});
+
 test('API validates customer details and accepts pickup without a delivery address', async () => {
   const { db, sqlite } = database();
   try {

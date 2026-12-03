@@ -2,6 +2,7 @@
 import { store } from '../store.js';
 import { sounds } from '../audio.js';
 import { asyncAction, escapeHTML } from '../ui.js';
+import { optionSummaryMarkup } from './ProductOptionsMenu.js';
 
 export function renderKitchenView(container, navigateTo, slug = 'marmita-flow') {
   const restaurant = store.getRestaurantBySlug(slug);
@@ -171,6 +172,7 @@ function renderOrderTicketHtml(order, currentStatus) {
               ${item.addons && item.addons.length > 0 ? `
                 <div class="ticket-item-specs" style="color: var(--status-info);">✨ <strong>Adicionais:</strong> ${escapeHTML(item.addons.join(', '))}</div>
               ` : ''}
+              ${optionSummaryMarkup(item.optionSummary, 'ticket-item-specs')}
               ${item.notes ? `
                 <div class="ticket-item-notes">
                   ⚠️ Obs: ${escapeHTML(item.notes)}

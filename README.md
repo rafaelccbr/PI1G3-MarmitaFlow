@@ -57,6 +57,10 @@ Os pedidos da demonstração ficam salvos. Para ensaiar sem alterar o ambiente p
 
 A API usa `/api/state`, `/api/auth/login`, `/api/auth/logout`, `/api/restaurants`, `/api/products` e `/api/orders`. Dados de clientes e credenciais não são incluídos no catálogo público. Alterações exigem sessão e autorização do restaurante no servidor. Solicitações de origens diferentes são recusadas.
 
+No **Catálogo**, o dono pode digitar uma categoria ou reutilizar uma categoria dos seus itens. Além do item direto e da marmita com montagem padrão, o item personalizável permite criar grupos com limites de escolha e acréscimos. O servidor valida a seleção e recalcula o preço. A comanda registra as opções escolhidas no momento do pedido, mesmo que o catálogo mude depois.
+
+A aba **Desempenho** reúne pedidos recebidos, total simulado, ticket médio, evolução e itens mais pedidos nos últimos 7, 30 ou 90 dias, pelo horário de Brasília. O total considera as taxas e os descontos incluídos nos pedidos simulados.
+
 ## Verificação
 
 ```powershell
