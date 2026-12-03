@@ -267,7 +267,7 @@ function renderCustomizationModalHtml(product) {
   const custom = currentCustomization;
 
   return `
-    <div class="modal-overlay" id="modal-customization-overlay">
+    <div class="modal-overlay" id="modal-customization-overlay" data-product-id="${escapeHTML(product.id)}">
       <div class="modal-content-card modal-lg">
         <div class="modal-header-bar">
           <div>

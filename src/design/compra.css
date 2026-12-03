@@ -1,0 +1,474 @@
+/* Platform defaults apply outside the consumer surface. Tenant roles only exist inside it. */
+body[data-marmitaflow] {
+  --mf-platform-brand: #ff6b00;
+  --mf-scrim: rgb(24 22 20 / .43);
+  --mf-panel-size: 590px;
+  --mf-edge: clamp(20px, 3.3vw, 36px);
+}
+
+body[data-marmitaflow]:not([data-page="cardapio"]) :is(#global-header, #view-root) {
+  --bg-page: var(--p4-paper);
+  --bg-surface: var(--p4-panel);
+  --bg-elevated: var(--p4-panel);
+  --bg-subtle: var(--p4-subtle);
+  --text-main: var(--p4-ink);
+  --text-secondary: var(--p4-muted);
+  --text-muted: var(--p4-muted);
+  --border-color: var(--p4-line);
+  --border-subtle: var(--p4-line);
+  --border-focus: var(--p4-accent);
+  --color-primary: var(--p4-accent) !important;
+  --color-primary-dark: var(--p4-accent) !important;
+  --color-primary-hover: var(--p4-accent) !important;
+  --color-primary-light: var(--p4-accent-soft) !important;
+  --color-accent: var(--p4-accent) !important;
+  --color-secondary: var(--p4-success) !important;
+  --color-secondary-hover: var(--p4-success) !important;
+  --color-secondary-light: var(--p4-success-soft) !important;
+  --color-danger: var(--p4-danger);
+  --color-danger-light: var(--p4-danger-soft);
+}
+body[data-marmitaflow]:not([data-page="cardapio"]) :is(#global-header, #view-root) .btn-primary {
+  background: var(--p4-orange);
+  color: var(--p4-on-orange);
+  border: 1px solid var(--p4-accent);
+}
+body[data-marmitaflow]:not([data-page="cardapio"]) :is(#global-header, #view-root) .btn-primary:hover {
+  background: color-mix(in srgb, var(--p4-orange) 88%, white);
+}
+body[data-marmitaflow]:not([data-page="cardapio"]) #view-root :is(.form-input, .form-select, .form-textarea) {
+  background-color: var(--p4-panel);
+  border-color: var(--p4-control);
+  color: var(--p4-ink);
+}
+body[data-marmitaflow] #global-header { border-top: 4px solid var(--mf-platform-brand); }
+body[data-marmitaflow] #admin-table-tent .table-tent-instruction { color: var(--p4-ink) !important; }
+body[data-marmitaflow] #admin-table-tent { border-top-color: var(--p4-tent-accent, var(--p4-accent)); }
+
+body[data-marmitaflow] :is([data-mf-consumer], [data-exiting][data-purchase-layer]) {
+  --bg-page: var(--mf-canvas);
+  --bg-surface: var(--mf-surface);
+  --bg-subtle: var(--mf-subtle);
+  --bg-elevated: var(--mf-subtle);
+  --text-main: var(--mf-text);
+  --text-secondary: var(--mf-muted);
+  --text-muted: var(--mf-muted);
+  --border-color: var(--mf-line);
+  --border-subtle: var(--mf-line);
+  --border-focus: var(--mf-brand-ink);
+  --color-primary: var(--mf-brand-ink) !important;
+  --color-primary-hover: var(--mf-brand-ink) !important;
+  --color-primary-dark: var(--mf-brand-ink) !important;
+  --color-primary-light: var(--mf-brand-soft) !important;
+  --color-accent: var(--mf-brand-ink) !important;
+  --color-secondary: var(--mf-support-ink) !important;
+  --color-secondary-hover: var(--mf-support-ink) !important;
+  --color-secondary-light: var(--mf-support-soft) !important;
+  color: var(--mf-text);
+}
+body[data-marmitaflow] [data-mf-consumer] {
+  background: var(--mf-canvas);
+  accent-color: var(--mf-brand-ink);
+}
+body[data-marmitaflow][data-page="cardapio"] [data-mf-consumer] :is(.restaurant-site-wrapper, .restaurant-page-footer) {
+  border-top-color: var(--mf-brand-source);
+}
+body[data-marmitaflow] [data-mf-consumer] .restaurant-site-wrapper .restaurant-title-line h1 {
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.restaurant-site-wrapper .menu-address, .restaurant-site-wrapper .dish-category-label) {
+  font-size: .8125rem;
+}
+body[data-marmitaflow] [data-mf-consumer] .restaurant-site-wrapper .dish-card {
+  background: var(--mf-surface);
+}
+body[data-marmitaflow] [data-mf-consumer] .restaurant-site-wrapper .dish-desc {
+  display: block;
+  overflow: visible;
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.search-box-wrap, #menu-category-select) {
+  border-color: var(--mf-control);
+}
+body[data-marmitaflow] :is([data-mf-consumer], [data-exiting]) :focus-visible {
+  outline: 2px solid var(--mf-brand-ink);
+  outline-offset: 3px;
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary),
+body[data-marmitaflow] [data-exiting] .btn-primary {
+  background: var(--mf-brand-action) !important;
+  color: var(--mf-brand-on-action) !important;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none !important;
+  font-weight: 700;
+  min-height: 46px;
+  transition: box-shadow 140ms ease, transform 140ms ease;
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary):not(:disabled):hover {
+  box-shadow: inset 0 0 0 2px currentColor !important;
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary):not(:disabled):active {
+  transform: translateY(1px);
+}
+body[data-marmitaflow] [data-mf-consumer] :is(.cart-pill-count, .m-cart-badge) {
+  background: var(--mf-brand-on-action);
+  color: var(--mf-brand-action);
+}
+
+.mf-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1999;
+  background: var(--mf-scrim);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+body[data-purchase-open] .mf-backdrop {
+  opacity: 1;
+  transition-duration: 280ms;
+}
+body[data-marmitaflow]:has([data-exiting]) { overflow: hidden; }
+body[data-marmitaflow] .modal-overlay[data-purchase-layer] {
+  align-items: stretch;
+  justify-content: flex-end;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
+  animation: none;
+}
+body[data-marmitaflow] .modal-overlay[data-exiting] { pointer-events: none; }
+body[data-marmitaflow] .modal-overlay[data-purchase-layer]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
+  width: min(var(--mf-panel-size), 100%);
+  max-width: none !important;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 14px 0 0 14px;
+  background: var(--mf-surface);
+  color: var(--mf-text);
+  box-shadow: -12px 0 48px rgb(23 21 19 / .18);
+  animation: none;
+  isolation: isolate;
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.modal-header-bar, .modal-footer-bar) {
+  background: var(--mf-surface) !important;
+  padding: 22px var(--mf-edge);
+  border-color: var(--mf-line);
+  gap: 16px;
+  flex-shrink: 0;
+}
+body[data-marmitaflow] [data-purchase-layer] .modal-header-bar h3 {
+  font: 600 clamp(1.38rem, 2.3vw, 1.9rem)/1.2 var(--font-heading);
+  letter-spacing: -.03em;
+  color: var(--mf-text);
+  text-wrap: pretty;
+}
+body[data-marmitaflow] [data-purchase-layer] .modal-header-bar h3 + span {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+body[data-marmitaflow] [data-purchase-layer] .modal-close-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--mf-line);
+  border-radius: 7px;
+  color: var(--mf-text);
+  background: var(--mf-canvas);
+}
+body[data-marmitaflow] [data-purchase-layer] .modal-scroll-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: 22px var(--mf-edge);
+  scrollbar-color: var(--mf-control) transparent;
+  scrollbar-width: thin;
+}
+body[data-marmitaflow] [data-purchase-layer] .modal-footer-bar {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps {
+  display: flex;
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 6px clamp(10px, 3vw, 30px);
+  padding: 10px var(--mf-edge);
+  border-bottom: 1px solid var(--mf-line);
+  background: var(--mf-canvas);
+  font-size: .75rem;
+  color: var(--mf-muted);
+}
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps li span { border-color: var(--mf-control); }
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps [aria-current] {
+  color: var(--mf-brand-ink);
+  font-weight: 700;
+}
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps [aria-current] span {
+  color: var(--mf-brand-on-action);
+  background: var(--mf-brand-action);
+  border-color: var(--mf-brand-action);
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cust-step-box, .cart-item-card, .cart-summary-box) {
+  border: 0;
+  border-bottom: 1px solid var(--mf-line);
+  border-radius: 0;
+  padding: 0 0 18px;
+  margin-bottom: 18px;
+  background: transparent;
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cust-option-item, .order-type-btn, .qty-btn, .form-input, .form-textarea, .pix-code-input) {
+  border: 1px solid var(--mf-control);
+  border-radius: 7px;
+  background: var(--mf-surface);
+  color: var(--mf-text);
+  min-height: 44px;
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cust-option-item.selected, .order-type-btn.active, [id^="btn-tab-"][aria-pressed="true"]) {
+  background: var(--mf-brand-soft) !important;
+  border-color: var(--mf-brand-ink) !important;
+  color: var(--mf-brand-ink) !important;
+  box-shadow: inset 0 -2px var(--mf-brand-ink);
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cust-option-item:hover, .order-type-btn:hover) {
+  background: var(--mf-brand-soft);
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cart-spec, .cust-option-desc) {
+  font-size: .8125rem;
+  line-height: 1.52;
+}
+body[data-marmitaflow] [data-purchase-layer] :is(.cart-clear, .btn-copy-pix, .qty-btn) { min-height: 44px; }
+body[data-marmitaflow] [data-purchase-layer] .qty-btn { min-width: 44px; }
+body[data-marmitaflow] [data-purchase-layer] .cart-clear { font-size: .8125rem; }
+body[data-marmitaflow] [data-purchase-layer] .pix-container-box {
+  background: var(--mf-canvas);
+  border: 1px solid var(--mf-line);
+  overflow-wrap: anywhere;
+}
+body[data-marmitaflow] [data-purchase-layer] .pix-copy-box { min-width: 0; }
+body[data-marmitaflow] [data-mf-consumer] .restaurant-status-chip.open {
+  background: var(--p4-success-soft);
+  color: var(--p4-success);
+}
+body[data-marmitaflow] [data-mf-consumer] .restaurant-status-chip.closed {
+  background: var(--p4-danger-soft);
+  color: var(--p4-danger);
+}
+body[data-marmitaflow] [data-purchase-layer] .summary-line.discount { color: var(--p4-success); }
+body[data-marmitaflow] [data-purchase-layer] .coupon-box [style*="color: var(--color-secondary)"] { color: var(--p4-success) !important; }
+body[data-marmitaflow] [data-purchase-layer] #checkout-pix-box > div:first-child { color: var(--mf-text) !important; }
+body[data-marmitaflow] [data-purchase-layer] .pix-code-input { min-width: 0; }
+body[data-marmitaflow] [data-purchase-layer] .btn-copy-pix {
+  color: var(--mf-brand-ink);
+  background: var(--mf-brand-soft);
+  border: 1px solid var(--mf-brand-outline);
+}
+body[data-marmitaflow] [data-purchase-layer] img,
+body[data-marmitaflow] [data-purchase-layer] canvas { max-width: 100%; }
+body[data-marmitaflow] [data-purchase-layer] .mf-checkout-footer .btn-primary {
+  width: auto !important;
+  flex: 1;
+  max-width: 364px;
+}
+body[data-marmitaflow][data-page="cardapio"] [data-purchase-layer] .toast-notice {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0 var(--mf-edge) 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--mf-brand-ink);
+  background: var(--mf-brand-soft);
+  color: var(--mf-text);
+  box-shadow: none;
+  font-size: .8125rem;
+  flex-shrink: 0;
+  animation: none;
+  transition: opacity 160ms ease;
+  transform: none !important;
+}
+body[data-marmitaflow] [data-purchase-layer] [hidden] { display: none !important; }
+body[data-marmitaflow] [data-purchase-layer="acompanhamento"] .modal-scroll-body [style*="background: var(--color-primary)"] {
+  color: var(--mf-brand-on-action) !important;
+  background: var(--mf-brand-action) !important;
+  box-shadow: none !important;
+}
+body[data-marmitaflow] [data-purchase-layer="acompanhamento"] .modal-scroll-body [style*="background: var(--color-secondary)"] {
+  color: var(--mf-support-on-action) !important;
+  background: var(--mf-support-action) !important;
+}
+body[data-marmitaflow]:is([data-purchase-open], :has([data-exiting])):not([data-page="cozinha"]) > canvas {
+  display: none;
+}
+.mf-expand-panel { display: none; }
+
+@media (max-width: 640px) {
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer] { align-items: flex-end; }
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
+    --mf-edge: 16px;
+    width: 100%;
+    height: 86dvh;
+    padding-top: 24px;
+    max-height: 100dvh;
+    border-radius: 15px 15px 0 0;
+  }
+  body[data-marmitaflow] .modal-overlay[data-expanded]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card { height: 100dvh; }
+  body[data-marmitaflow] [data-purchase-layer] :is(.modal-header-bar, .modal-footer-bar) { padding-block: 12px; }
+  body[data-marmitaflow] [data-purchase-layer] .modal-footer-bar {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  body[data-marmitaflow] [data-purchase-layer] .modal-scroll-body { padding-block: 16px; }
+  body[data-marmitaflow] [data-purchase-layer] :is(.cart-sheet #btn-proceed-checkout, .modal-footer-bar .btn-primary) {
+    padding: 9px 12px !important;
+    gap: 6px;
+  }
+  body[data-marmitaflow] [data-purchase-layer="montagem"] .cust-options-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-marmitaflow] [data-purchase-layer="montagem"] .cust-option-item { min-height: 48px; }
+  .mf-expand-panel {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset: 0 auto auto 50%;
+    translate: -50% 0;
+    min-width: 48px;
+    min-height: 26px;
+    align-self: center;
+    flex-shrink: 0;
+    z-index: 1;
+    color: var(--mf-muted);
+  }
+  .mf-expand-panel::after {
+    content: "";
+    width: 28px;
+    height: 4px;
+    border-radius: 50px;
+    background: currentColor;
+  }
+  .mf-expand-panel[aria-expanded="true"]::after {
+    width: 8px;
+    height: 8px;
+    border-radius: 0;
+    border: 2px solid currentColor;
+    border-left: 0;
+    border-top: 0;
+    background: transparent;
+    transform: rotate(45deg);
+  }
+}
+@media (max-height: 540px) and (max-width: 640px) {
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card { height: 100dvh; }
+  .mf-expand-panel { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-marmitaflow] .mf-backdrop { transition: none; }
+  body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary):not(:disabled):active {
+    transform: none;
+  }
+}
+
+
+
+
+
+
+/* Proposta 4: shared purchase frame, wide builder and tenant colors. */
+body[data-marmitaflow] {
+  --mf-panel-size: 710px;
+  --mf-edge: clamp(18px, 3vw, 34px);
+  --mf-scrim: rgb(22 18 16 / .49);
+}
+[data-marmitaflow] #view-root[data-mf-consumer] .restaurant-site-wrapper .restaurant-title-line h1 { font-weight: 800; letter-spacing: -.072em; }
+body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary),
+body[data-marmitaflow] [data-exiting] .btn-primary { border-color: var(--mf-brand-outline); font-weight: 800; }
+body[data-marmitaflow] .modal-overlay[data-purchase-layer] > .modal-content-card { border-radius: 12px 0 0 12px; }
+body[data-marmitaflow] [data-purchase-layer] .modal-header-bar h3 {
+  font-family: var(--p4-type);
+  font-weight: 800;
+  font-size: clamp(1.55rem, 2.65vw, 2.35rem);
+  letter-spacing: -.055em;
+}
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps { gap: clamp(6px, 3vw, 26px); background: var(--mf-brand-soft); }
+body[data-marmitaflow] [data-purchase-layer] .purchase-steps [aria-current] span { border-color: var(--mf-brand-outline); }
+body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-item-card {
+  grid-template-columns: 80px minmax(0,1fr) auto;
+  background: var(--mf-canvas);
+  border: 1px solid var(--mf-line);
+  border-radius: 9px;
+  padding: 14px;
+}
+body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-dish-photo { width: 80px; height: 80px; }
+body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-item-title { font-size: 1rem; font-weight: 800; }
+body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-qty-controls { grid-column: 3; grid-row: 1; align-self: end; }
+body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-summary-box { background: var(--mf-brand-soft); padding: 16px; border-radius: 8px; }
+body[data-marmitaflow] [data-purchase-layer] .modal-footer-bar { box-shadow: 0 -6px 18px rgb(0 0 0 / .035); }
+body[data-marmitaflow] [data-purchase-layer] .cart-footer-total strong { font: 800 1.45rem/1.2 var(--p4-type); }
+body[data-marmitaflow] [data-purchase-layer="montagem"] { justify-content: center; align-items: center; padding: 22px; }
+body[data-marmitaflow] [data-purchase-layer="montagem"] > .modal-content-card {
+  width: min(100%, 1020px);
+  height: min(780px, 92dvh);
+  max-height: 92dvh;
+  border-radius: 14px;
+}
+.p4-builder-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.p4-builder-visual { padding: 22px; min-width: 0; overflow: auto; background: var(--mf-brand-soft); }
+.p4-builder-visual img { display: block; width: 100%; aspect-ratio: 5 / 5.5; object-fit: cover; margin-bottom: 14px; border-radius: 8px; }
+.p4-builder-visual .selection-description { font-size: .9rem; line-height: 1.65; color: var(--mf-text); margin: 0; }
+.p4-builder-workspace .modal-scroll-body { min-width: 0; }
+body[data-marmitaflow] [data-purchase-layer="montagem"] .cust-step-title { font-size: 1rem; font-weight: 800; }
+body[data-marmitaflow] [data-purchase-layer="montagem"] .cust-options-list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+body[data-marmitaflow] [data-purchase-layer="montagem"] .cust-option-item { min-height: 48px; }
+.p4-checkout-summary { border: 1px solid var(--mf-line); border-radius: 8px; padding: 12px; background: var(--mf-brand-soft); margin-bottom: 15px; }
+.p4-checkout-summary summary { cursor: pointer; font-weight: 800; }
+body[data-marmitaflow] [data-purchase-layer="checkout"] .p4-checkout-summary .cart-summary-box { padding: 10px 0 0; border: 0; margin: 0; }
+body[data-marmitaflow] [data-purchase-layer="checkout"] .p4-checkout-summary .summary-line { gap: 4px; }
+body[data-marmitaflow] [data-purchase-layer="checkout"] .demo-notice { padding: 10px 12px; border-radius: 5px; background: var(--mf-canvas); }
+body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body h4 { font-size: 1rem !important; }
+.p4-tracker { display: grid; gap: 0; list-style: none; padding: 0; margin: 0 0 19px; }
+.p4-tracker li { position: relative; isolation: isolate; display: grid; grid-template-columns: 34px 1fr; align-items: start; gap: 13px; min-height: 68px; padding: 9px 10px; }
+.p4-tracker li:not(:last-child)::before { content: ""; border-left: 2px solid var(--mf-control); position: absolute; z-index: -1; left: 26px; top: 26px; height: 100%; }
+.p4-tracker li[aria-current] { border-radius: 6px; background: var(--mf-brand-soft); }
+.p4-tracker li[aria-current]::before { border-color: var(--mf-brand-outline); }
+.p4-tracker-node { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--mf-control); border-radius: 50%; background: var(--mf-surface); color: var(--mf-muted); font-weight: 800; }
+.p4-tracker [data-reached] .p4-tracker-node { background: var(--mf-brand-action); color: var(--mf-brand-on-action); border-color: var(--mf-brand-outline); }
+.p4-tracker li > div { min-width: 0; }
+@media (min-width: 721px) {
+  body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .68fr); gap: 10px 19px; align-content: start; }
+  body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body > div { grid-column: 1; min-width: 0; }
+  body[data-marmitaflow] [data-purchase-layer="checkout"] .demo-notice { grid-column: 1 / -1; }
+  .p4-checkout-summary { grid-column: 2; grid-row: 2 / span 2; align-self: start; position: sticky; top: 0; }
+}
+@media(max-width: 720px) {
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer],
+  body[data-marmitaflow] [data-purchase-layer="montagem"] { padding: 0; align-items: flex-end; justify-content: stretch; }
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
+    width: 100%; height: 91dvh; max-height: 100dvh; border-radius: 14px 14px 0 0; padding-top: 23px; --mf-edge: 15px;
+  }
+  body[data-marmitaflow] .modal-overlay[data-expanded]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card { height: 100dvh; }
+  body[data-marmitaflow] [data-purchase-layer] :is(.modal-header-bar,.modal-footer-bar) { padding-block: 10px; }
+  body[data-marmitaflow] [data-purchase-layer] .modal-scroll-body { padding-block: 12px; }
+  body[data-marmitaflow] [data-purchase-layer] .modal-footer-bar { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-item-card { grid-template-columns: 58px minmax(0,1fr); gap: 10px; padding: 10px; }
+  body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-dish-photo { width: 58px; height: 58px; }
+  body[data-marmitaflow] [data-purchase-layer="sacola"] .cart-qty-controls { grid-column: 2; grid-row: auto; }
+  .p4-builder-workspace { display: flex; flex-direction: column; }
+  .p4-builder-visual { display: flex; gap: 10px; padding: 8px 15px; align-items: center; flex: 0 0 auto; max-height: 100px; }
+  .p4-builder-visual img { width: 58px; min-width: 58px; height: 58px; margin: 0; }
+  .p4-builder-visual .selection-description { font-size: .76rem; line-height: 1.4; }
+  body[data-marmitaflow] [data-purchase-layer] .mf-expand-panel { display: grid; position: absolute; inset: 0 auto auto 50%; translate: -50% 0; min-width: 48px; min-height: 24px; }
+  .p4-tracker li { min-height: 61px; }
+}
+@media (min-width: 721px) {
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer="montagem"] { justify-content: center; align-items: center; padding: 22px; }
+  body[data-marmitaflow] .modal-overlay[data-purchase-layer="montagem"]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
+    width: min(100%, 1020px); height: min(780px, 92dvh); max-height: 92dvh; border-radius: 14px;
+  }
+}
