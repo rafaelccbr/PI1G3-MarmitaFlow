@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-type="software">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/jpeg" href="/assets/mascote_flow.jpg" />
+    <link rel="icon" type="image/webp" href="/assets/mascote_flow-160.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
@@ -12,11 +12,36 @@
     <!-- Tipografia do MarmitaFlow -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,500..700,0..100,0..1;1,9..144,500..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <!-- Esqueleto de carregamento: aparece antes do JavaScript e some quando o app desenha a tela. -->
+    <style>
+      body:has(.boot-skeleton) { margin: 0; background: var(--p4-paper); }
+      .boot-skeleton { max-width: 1120px; margin: 0 auto; padding: 16px; font-family: Manrope, system-ui, sans-serif; }
+      .boot-skeleton .sk { background: linear-gradient(90deg, var(--skeleton) 25%, var(--skeleton-hi) 50%, var(--skeleton) 75%); background-size: 200% 100%; border-radius: 12px; animation: sk-shine 1.4s ease-in-out infinite; }
+      .boot-skeleton .sk-bar { height: 56px; margin-bottom: 28px; }
+      .boot-skeleton .sk-title { height: 34px; width: min(420px, 80%); margin-bottom: 12px; }
+      .boot-skeleton .sk-line { height: 16px; width: min(560px, 95%); margin-bottom: 28px; }
+      .boot-skeleton .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+      .boot-skeleton .sk-card { height: 220px; }
+      .boot-skeleton .sk-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (prefers-reduced-motion: reduce) { .boot-skeleton .sk { animation: none; } }
+      @keyframes sk-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    </style>
   </head>
   <body data-marmitaflow>
     <a class="skip-link" href="#view-root">Pular para o conteúdo</a>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot-skeleton" role="status" aria-busy="true">
+        <span class="sk-label">Carregando o MarmitaFlow…</span>
+        <div class="sk sk-bar" aria-hidden="true"></div>
+        <div class="sk sk-title" aria-hidden="true"></div>
+        <div class="sk sk-line" aria-hidden="true"></div>
+        <div class="sk-grid" aria-hidden="true">
+          <div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/design/index.js"></script>
   </body>
 </html>

@@ -44,3 +44,5 @@ dist-ssr
 /public/assets/cooking-squilla-mantis-with-tomato-sauce-poster.jpg
 /public/assets/cooking-squilla-mantis-with-tomato-sauce.webm
 /public/assets/credits.json
+/test-results/
+/playwright-report/
