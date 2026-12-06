@@ -14,7 +14,7 @@ export function money(value, field) {
 }
 export function imageURL(value) {
   const url = text(value, 'imagem', 2000, false);
-  if (!url || /^\/assets\/[a-z0-9_.\/-]+$/i.test(url)) return url;
+  if (!url || /^\/assets\/[a-z0-9_./-]+$/i.test(url)) return url;
   try { const parsed = new URL(url); if (parsed.protocol === 'https:') return parsed.href; } catch {}
   throw new HttpError(400, 'Use uma imagem HTTPS ou um arquivo da pasta assets.');
 }
