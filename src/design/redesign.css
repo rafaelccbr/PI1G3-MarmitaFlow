@@ -1,0 +1,205 @@
+/* Redesign "Cozinha de casa": papel creme, espresso, pimenta e ervas; títulos em serifa suave,
+   formas arredondadas e botões em pílula. Vem por último: só sobrepõe tokens e formas. */
+body[data-marmitaflow] {
+  --rd-espresso: #241812;
+  --rd-espresso-2: #33241b;
+  --rd-cream: #fbf4e8;
+  --rd-cream-2: #f3e8d4;
+  --rd-herb: #2f5a3d;
+  --rd-chili: #ff6b00;
+  --rd-r: 18px;
+  --rd-r-sm: 12px;
+  --p4-paper: var(--rd-cream);
+  --p4-panel: #fffdf8;
+  --p4-subtle: var(--rd-cream-2);
+  --p4-ink: var(--rd-espresso);
+  --p4-muted: #6a584b;
+  --p4-line: #e3d4bd;
+  --p4-control: #8a735f;
+  --p4-home-bg: var(--rd-espresso);
+  --p4-type: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-heading: var(--p4-type);
+  --bg-page: var(--rd-cream);
+  --bg-surface: var(--rd-cream-2);
+  --bg-subtle: #f7eddc;
+  --text-main: var(--rd-espresso);
+  --border-color: var(--p4-line);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  background: var(--rd-cream);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-marmitaflow] {
+    --p4-paper: #1c130e;
+    --p4-panel: #2a1d15;
+    --p4-subtle: #33241b;
+    --p4-ink: #fbf4e8;
+    --p4-muted: #cdb9a3;
+    --p4-line: #4a382b;
+    --p4-control: #b09680;
+    --p4-home-bg: #140d09;
+    --bg-page: #1c130e;
+    --bg-surface: #2a1d15;
+    --bg-subtle: #241812;
+    --text-main: #fbf4e8;
+    background: #1c130e;
+  }
+}
+
+/* Tipografia: serifa nos títulos, sem o aperto de letras do desenho anterior */
+body[data-marmitaflow] :is(h1, h2, .brand-title, .platform-footer-brand, .platform-demo-note > strong) {
+  font-family: var(--p4-type);
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 60, "WONK" 0;
+  letter-spacing: -.02em;
+}
+body[data-marmitaflow] .platform-board .platform-intro h1 {
+  font: 600 clamp(3.2rem, 6.2vw, 6.4rem)/1 var(--p4-type);
+  font-variation-settings: "SOFT" 80, "WONK" 1;
+  letter-spacing: -.035em;
+}
+body[data-marmitaflow] .platform-home .platform-section h2 { font-weight: 600; letter-spacing: -.025em; }
+body[data-marmitaflow] h3 { letter-spacing: -.01em; }
+
+/* Botões em pílula */
+body[data-marmitaflow] :is(.btn, .btn-primary, .btn-secondary, .platform-primary, button.btn-primary) { border-radius: 999px; }
+body[data-marmitaflow] .platform-home .platform-primary { border-radius: 999px; padding: 14px 24px; font-weight: 800; box-shadow: 0 6px 0 -2px rgb(36 24 18 / .18); }
+body[data-marmitaflow] .platform-home .platform-primary:hover { transform: translateY(-2px); }
+body[data-marmitaflow] .platform-home .platform-primary:active { transform: translateY(1px); box-shadow: none; }
+
+/* Cabeçalho */
+body[data-marmitaflow] #global-header { background: var(--p4-paper); border-top: 0; border-bottom: 1px solid var(--p4-line); }
+body[data-marmitaflow] #global-header :is(.brand-title, .nav-tab-btn, .btn-secondary) { color: var(--p4-ink); }
+body[data-marmitaflow] #global-header .brand-desc { color: var(--p4-muted); }
+body[data-marmitaflow] #global-header .btn-secondary { border-color: var(--p4-control, var(--p4-line)); background: transparent; }
+body[data-marmitaflow] #global-header .btn-primary { color: #1a0f08; }
+body[data-marmitaflow][data-page="plataforma"] #global-header { background: var(--rd-espresso); color: var(--rd-cream); border-bottom-color: #4a382b; }
+body[data-marmitaflow][data-page="plataforma"] #global-header :is(.brand-title, .nav-tab-btn) { color: var(--rd-cream); }
+body[data-marmitaflow][data-page="plataforma"] #global-header .brand-desc { color: #cdb9a3; }
+body[data-marmitaflow][data-page="plataforma"] #global-header .btn-secondary { color: var(--rd-cream); border-color: #8a735f; }
+body[data-marmitaflow][data-page="plataforma"] #global-header .btn-secondary:hover { background: #33241b; }
+body[data-marmitaflow][data-page="plataforma"] #global-header .nav-tab-btn.active { box-shadow: inset 0 -2px var(--rd-chili); }
+body[data-marmitaflow] #global-header .brand-title { font-size: 1.35rem; font-weight: 600; }
+
+/* Hero da plataforma: faixa espresso de ponta a ponta */
+body[data-marmitaflow] .platform-board { padding-block: clamp(40px, 6vw, 88px); }
+body[data-marmitaflow] .platform-board .platform-intro,
+body[data-marmitaflow] .platform-board .platform-intro h1 { color: var(--rd-cream); }
+body[data-marmitaflow] .platform-board .platform-intro h1 em { color: var(--rd-chili); font-style: italic; }
+body[data-marmitaflow] .platform-board .platform-intro p:not(.p4-kicker) { color: #dcc9b2; font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
+body[data-marmitaflow] .platform-intro .p4-kicker { color: #ffb184; }
+body[data-marmitaflow] .platform-board .platform-text-link { color: var(--rd-cream); }
+body[data-marmitaflow] .platform-board :is(.platform-primary):focus-visible,
+body[data-marmitaflow] .platform-board .platform-text-link:focus-visible { outline-color: #ffb184; }
+body[data-marmitaflow] .p4-stage { border: 0; border-radius: 28px; box-shadow: 0 30px 60px -24px rgb(0 0 0 / .55); }
+body[data-marmitaflow] .p4-stage-tabs { border-radius: 999px; }
+body[data-marmitaflow] .p4-stage-tabs button { border-radius: 999px; }
+body[data-marmitaflow] .p4-stage .platform-preview-tile,
+body[data-marmitaflow] .p4-kitchen-demo { border-radius: 20px; }
+body[data-marmitaflow] .p4-stage .platform-menu-preview { border-radius: 14px; }
+body[data-marmitaflow] .p4-stage .preview-name-field input { border-radius: 999px; padding-inline: 18px; }
+
+/* Provas, seções e cartões */
+body[data-marmitaflow] .p4-home-proofs { border-bottom-color: var(--p4-line); }
+body[data-marmitaflow] .p4-home-proofs h2 { font-size: 1.6rem; }
+body[data-marmitaflow] .platform-home .platform-demo { background: var(--p4-subtle); border-radius: 28px; padding: 14px; }
+body[data-marmitaflow] .platform-home .platform-demo-copy { background: var(--rd-herb); color: var(--rd-cream); border-radius: 20px; }
+body[data-marmitaflow] .platform-home .platform-demo-copy :is(h2, p) { color: var(--rd-cream); }
+body[data-marmitaflow] .platform-home .platform-demo-note { border-radius: 20px; }
+body[data-marmitaflow] .platform-home .platform-start { background: var(--p4-subtle); border-radius: 28px; }
+body[data-marmitaflow] .platform-start-steps { counter-reset: passo; }
+body[data-marmitaflow] .platform-start-steps li { counter-increment: passo; }
+body[data-marmitaflow] .platform-start-steps li::before { content: counter(passo); display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 14px; border-radius: 50%; background: var(--p4-ink); color: var(--p4-paper); font: 600 1rem var(--p4-type); }
+body[data-marmitaflow] .platform-home .platform-final { background: var(--rd-espresso); color: var(--rd-cream); border: 0; border-radius: 28px; padding: clamp(32px, 5vw, 64px); }
+body[data-marmitaflow] .platform-home .platform-final h2 { color: var(--rd-cream); font-size: clamp(2rem, 4vw, 3.2rem); }
+body[data-marmitaflow] .platform-questions details { border-top: 1px solid var(--p4-line); padding-top: 18px; }
+body[data-marmitaflow] .platform-questions summary { font-family: var(--p4-type); font-size: 1.15rem; font-weight: 600; }
+body[data-marmitaflow] .platform-footer-brand { font-weight: 600; }
+
+/* Formulários e telas internas */
+body[data-marmitaflow] :is(input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea) { border-radius: var(--rd-r-sm); }
+body[data-marmitaflow] :is(.card, .panel, .auth-card, .create-card, .restaurant-card, .product-card, .menu-product-card) { border-radius: var(--rd-r); }
+body[data-marmitaflow] .restaurant-site-wrapper .restaurant-hero-banner { border-radius: 28px; overflow: hidden; }
+body[data-marmitaflow] .restaurant-site-wrapper :is(h1, h2) { font-weight: 600; letter-spacing: -.01em; }
+
+/* Revisão: faixa de provas, admin e cozinha */
+body[data-marmitaflow] .p4-home-proofs { gap: 16px; border-bottom: 0; padding-block: 28px 8px; }
+body[data-marmitaflow] .p4-home-proofs .platform-tile { background: var(--p4-panel); border: 1px solid var(--p4-line); border-radius: var(--rd-r); padding: 24px 28px; }
+body[data-marmitaflow] .p4-home-proofs .platform-tile + .platform-tile { padding-left: 28px; border-left: 1px solid var(--p4-line); }
+@media (max-width: 640px) {
+  body[data-marmitaflow] .p4-home-proofs { grid-template-columns: 1fr; padding-block: 20px 4px; }
+  body[data-marmitaflow] .p4-home-proofs .platform-tile { padding: 18px 20px; }
+}
+body[data-marmitaflow] .p4-admin-sidebar { background: var(--rd-espresso); border-top-color: var(--rd-chili); }
+body[data-marmitaflow] .p4-admin-sidebar .owner-tab-item { border-radius: 999px; }
+@media (max-width: 1024px) {
+  body[data-marmitaflow] .platform-board .p4-stage { width: 100%; max-width: none; margin-inline: 0; }
+}
+
+/* Faixa de provas lado a lado no desktop */
+body[data-marmitaflow] .p4-home-proofs { grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { body[data-marmitaflow] .p4-home-proofs { grid-template-columns: 1fr; } }
+
+/* Admin: coluna da sidebar acompanha a página inteira */
+body[data-marmitaflow] .p4-admin-shell { background: linear-gradient(to right, var(--rd-espresso) 236px, transparent 236px); }
+@media (max-width: 1024px) { body[data-marmitaflow] .p4-admin-shell { background: none; } }
+
+/* Cozinha: mesma família quente, sempre escura */
+body[data-marmitaflow] .kds-container {
+  --bg-page: #1c130e; --bg-surface: #241812; --bg-subtle: #33241b;
+  --border-color: #4a382b; --border-subtle: #3a2a20;
+}
+body[data-marmitaflow] .kds-container .kds-header { border-color: #4a382b; }
+body[data-marmitaflow] .kds-container .kds-column { background: #241812; border-color: #4a382b; border-radius: var(--rd-r); overflow: hidden; }
+body[data-marmitaflow] .kds-container .kds-col-header { background: #2a1d15; border-color: #4a382b; }
+body[data-marmitaflow] .kds-container .kds-order-ticket { background: #33241b; border-color: #4a382b; border-radius: var(--rd-r-sm); }
+body[data-marmitaflow] .kds-container .kds-title-group h1 { font-weight: 600; letter-spacing: -.03em; }
+
+/* Sobre: blocos arredondados como no resto do site */
+body[data-marmitaflow] .flagship-story-card { border-radius: 28px; overflow: hidden; }
+body[data-marmitaflow] .about-cta-footer { border-radius: 28px; }
+body[data-marmitaflow] .about-title { font-weight: 600; }
+
+/* Avisos (toast) na paleta */
+body[data-marmitaflow] .toast-notice { background: var(--rd-espresso); color: var(--rd-cream); border: 1px solid #4a382b; border-left: 4px solid var(--rd-chili); border-radius: 16px; font-weight: 600; box-shadow: 0 16px 36px -12px rgb(0 0 0 / .5); }
+body[data-marmitaflow] .toast-notice.toast-error { border-left-color: #e5484d; }
+body[data-marmitaflow] .toast-notice .toast-close { color: var(--rd-cream); }
+
+/* Celular: item ativo do menu legível e títulos com entrelinha justa */
+body[data-marmitaflow] :is(h1, h2) { line-height: 1.12; }
+@media (max-width: 768px) {
+  body[data-marmitaflow] #global-header .nav-tab-btn.active { background: var(--p4-subtle); color: var(--p4-ink); box-shadow: inset 3px 0 var(--rd-chili); border-radius: 10px; }
+  body[data-marmitaflow][data-page="plataforma"] #global-header .nav-tab-btn.active { background: #33241b; color: var(--rd-cream); }
+}
+@media (max-width: 480px) {
+  body[data-marmitaflow] .products-admin-table :is(th, td) { padding: 12px 8px; }
+  body[data-marmitaflow] .products-admin-table th { letter-spacing: 0; }
+}
+
+/* Login: divisor reto acima das contas de demonstração */
+body[data-marmitaflow] .demo-logins-box { border-radius: 0; }
+/* Cardápio no celular: sem botão flutuante, o rodapé não reserva espaço extra */
+@media (max-width: 768px) {
+  body[data-marmitaflow] .restaurant-page-footer { padding-bottom: 28px; }
+}
+
+/* Celular: cozinha e criar restaurante */
+@media (max-width: 768px) {
+  body[data-marmitaflow] .p4-kds-jumps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding-inline: 4px; }
+  body[data-marmitaflow] .p4-kds-jumps::-webkit-scrollbar { display: none; }
+  body[data-marmitaflow] .p4-kds-jumps button { flex: 0 0 auto; white-space: nowrap; border-radius: 999px; padding-inline: 14px; font-weight: 600; }
+  body[data-marmitaflow] .kds-container .kv-s8 { flex-direction: column; align-items: flex-start; gap: 8px; }
+  body[data-marmitaflow] .color-picker-grid { flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+  body[data-marmitaflow] .color-picker-grid .color-swatch-btn { width: 34px; height: 34px; flex: 0 0 auto; }
+  body[data-marmitaflow] .cr-s6 { font-size: .95rem; font-weight: 700; padding-inline: 12px; }
+}
+@media (max-width: 768px) {
+  body[data-marmitaflow] .p4-color-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  body[data-marmitaflow] .p4-color-swatches .color-swatch-btn { width: 100%; height: 40px; }
+  body[data-marmitaflow] button.btn-primary.cr-s6 { font-size: .95rem; font-weight: 700; padding-inline: 12px; letter-spacing: 0; }
+}
+@media (max-width: 480px) {
+  body[data-marmitaflow] button.btn-primary.cr-s6 { font-size: .84rem; padding-inline: 8px; white-space: nowrap; }
+}
