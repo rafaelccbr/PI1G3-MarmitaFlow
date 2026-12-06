@@ -1,23 +1,5 @@
 /* Shared editorial identity: Literata for titles, Jakarta for work and controls.
    App frame: 1200px = 24px + 1152px content + 24px; four equal metrics, 16px gutters. */
-:root {
-  color-scheme: light;
-  --bg-page: #fafafa;
-  --bg-surface: #f2f2f2;
-  --bg-subtle: #f7f7f7;
-  --text-main: #242424;
-  --text-secondary: #414141;
-  --text-muted: #626262;
-  --border-color: #dedede;
-  --status-received: #9a4318;
-  --status-preparing: #8b650c;
-  --status-ready: #176d42;
-  --status-info: #245dad;
-  --font-main: var(--font-sans);
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
-}
 body { font-size: 15px; }
 h1, h2, h3 { text-wrap: balance; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -26,7 +8,7 @@ button { touch-action: manipulation; }
 button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 4px; }
 #view-root:focus { outline: none; }
-::selection { background: #f5d9cb; color: #242622; }
+::selection { background: var(--stone-89); color: var(--gray-15); }
 .has-dialog { overflow: hidden; }
 .skip-link { position: fixed; top: -100px; left: 16px; z-index: 3000; padding: 12px 20px; background: var(--text-main); color: white; }
 .skip-link:focus { top: 12px; }
@@ -35,7 +17,7 @@ button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 .btn-primary:hover { transform: none; background-color: var(--color-primary); }
 .btn-secondary { border: 1px solid var(--border-color); background: transparent; }
 .btn-secondary:hover { background: var(--bg-surface); }
-.app-header { background: #fff; padding: 16px 0; border-bottom: 0; }
+.app-header { background: var(--white); padding: 16px 0; border-bottom: 0; }
 .header-inner { gap: 24px; }
 .brand-badge { flex-shrink: 0; }
 .brand-title { font-family: var(--font-heading); font-size: 21px; }
@@ -86,29 +68,6 @@ button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 
 /* Follow the device preference on every route, including open dialogs. */
 @media screen and (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg-page: #262626;
-    --bg-surface: #333333;
-    --bg-elevated: #3b3b3b;
-    --bg-subtle: #2e2e2e;
-    --text-main: #f5f5f5;
-    --text-secondary: #dedede;
-    --text-muted: #bdbdbd;
-    --border-color: #525252;
-    --border-subtle: #454545;
-    --border-focus: #dedede;
-    --color-primary-light: color-mix(in srgb, var(--color-primary) 18%, var(--bg-surface));
-    --color-secondary-light: #1c3c30;
-    --color-secondary-hover: #9ce4c1;
-    --color-danger: #ff9696;
-    --color-danger-light: #482b2b;
-    --color-warning: #efc46b;
-    --status-received: #ffc29f;
-    --status-preparing: #f1d991;
-    --status-ready: #b7dfbf;
-    --status-info: #96c3ff;
-  }
   body :is(.app-header, .sheet-paper, .live-kds-sheet, .stage-preview-column, .auth-card, .custom-color-button, .restaurant-share-panel, .metric-card, .owner-card-panel, .table-tent-preview-card, .tech-stack-card, .dish-card, .search-box-wrap, .modal-content-card, .modal-dialog, .modal-header-bar, .modal-header, .cust-option-item, .cart-qty-controls, .form-input, .form-select, .form-textarea, .pix-code-input) {
     background: var(--bg-surface);
   }
@@ -121,7 +80,7 @@ button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   body .order-type-btn.active { background: var(--bg-elevated); }
   body .dish-card:hover { border-color: var(--text-muted); }
   body .btn-dish-unavailable { background: var(--bg-elevated); color: var(--text-muted); }
-  body .summary-line.discount { color: #86d9ad; }
+  body .summary-line.discount { color: var(--green-81); }
   body :is(.kds-pix-status, .pix-confirm-status, .status-badge-inline.open) { color: var(--status-ready); }
   body .status-badge-inline.closed { color: var(--color-danger); }
   body :is(.segment-btn:hover, .stage-nav-item:hover, .format-toggle-btns) { background: var(--bg-elevated); }
@@ -140,9 +99,9 @@ body[data-page="cardapio"] .dish-price-val { color: var(--color-primary); }
 .site-cardapio-container { background: var(--bg-page); }
 .site-format-bar { background: var(--bg-surface); color: var(--text-main); padding: 12px max(24px, calc((100vw - 1132px)/2)); gap: 12px; }
 .site-format-bar .btn-secondary { background: var(--bg-page); }
-.status-badge-inline.open { color: #206442; }
-.status-badge-inline.closed { color: #a92f24; }
-.format-toggle-btns { background: #e5e5e5; }
+.status-badge-inline.open { color: var(--green-38); }
+.status-badge-inline.closed { color: var(--orange-39a); }
+.format-toggle-btns { background: var(--gray-91a); }
 .format-btn { color: var(--text-secondary); min-height: 36px; }
 .restaurant-hero-banner { height: auto; display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-surface); }
 .restaurant-banner-image { height: 300px; grid-column: 2; grid-row: 1; filter: none; }
@@ -169,7 +128,7 @@ body[data-page="cardapio"] .dish-price-val { color: var(--color-primary); }
 .menu-section-header p { font-size: 13px; }
 .dishes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .dish-card { background: white; border: 1px solid var(--border-color); border-radius: 6px; box-shadow: none; }
-.dish-card:hover { box-shadow: none; transform: translateY(-2px); border-color: #b5b5b5; }
+.dish-card:hover { box-shadow: none; transform: translateY(-2px); border-color: var(--gray-74); }
 .dish-image-wrapper { height: 210px; }
 .dish-image-wrapper img { object-fit: cover; }
 .dish-badge-pill { background: var(--bg-page); color: var(--text-main); font-size: 10px; border-radius: 3px; }
@@ -180,7 +139,7 @@ body[data-page="cardapio"] .dish-price-val { color: var(--color-primary); }
 .btn-add-dish { min-height: 44px; border-radius: 4px; font-size: 12px; background: var(--color-primary); }
 .btn-cart-trigger { background: var(--color-primary); box-shadow: none; border-radius: 4px; }
 .btn-add-dish:hover, .btn-cart-trigger:hover { background: var(--color-primary); }
-.restaurant-status-chip.open { background: #d9ebdc; color: #205332; }
+.restaurant-status-chip.open { background: var(--stone-91); color: var(--green-31); }
 .badge-item { color: var(--text-secondary); }
 .restaurant-page-footer { background: var(--bg-surface); color: var(--text-main); margin-top: 24px; }
 .footer-restaurant-details h3 { color: var(--text-main); }
@@ -227,7 +186,7 @@ body[data-page="cardapio"] .dish-price-val { color: var(--color-primary); }
 .auth-intro .intro-label { font-size: 12px; color: var(--color-primary); font-weight: 600; }
 .auth-intro img { width: 100%; height: 260px; object-fit: cover; margin-top: 28px; }
 .form-label { font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
-.form-input, .form-select, .form-textarea { font-family: var(--font-sans); background: #fff; min-height: 46px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; color: var(--text-main); }
+.form-input, .form-select, .form-textarea { font-family: var(--font-sans); background: var(--white); min-height: 46px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 14px; color: var(--text-main); }
 .form-input:focus, .form-select:focus, .form-textarea:focus { outline: 2px solid var(--color-primary); outline-offset: 2px; box-shadow: none; }
 .form-grid-2 { gap: 20px; }
 .demo-logins-box { border: 0; border-top: 1px solid var(--border-color); background: transparent; padding: 24px 0 0; }
@@ -259,7 +218,7 @@ body[data-page="admin"] { background: var(--bg-surface); }
 .restaurant-share-panel .share-demo-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; max-width: 100ch; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .admin-metrics-grid { gap: 16px; }
-.metric-card { border: 0; background: #fff; padding: 24px; box-shadow: none; border-radius: 6px; }
+.metric-card { border: 0; background: var(--white); padding: 24px; box-shadow: none; border-radius: 6px; }
 .metric-icon { display: none; }
 .metric-val { font-family: var(--font-sans); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .metric-label { font-size: 12px; font-weight: 400; margin-top: 8px; }
@@ -321,7 +280,7 @@ body[data-page="admin"] { background: var(--bg-surface); }
 .about-cta-footer h2 { font-size: 32px; font-weight: 500; }
 .about-cta-footer > div { justify-content: flex-start !important; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .header-inner { gap: 12px; padding-inline: 24px; flex-wrap: wrap; }
   .nav-tabs { order: 3; width: 100%; justify-content: center; }
   .header-actions { margin-left: auto; }
@@ -448,7 +407,7 @@ body[data-page="admin"] { background: var(--bg-surface); }
   .about-cta-footer { padding: 28px; }
   .about-cta-footer h2 { font-size: 28px; }
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .dishes-grid { grid-template-columns: 1fr; }
   .dish-image-wrapper { height: 225px; }
   .split-hero-actions { align-items: stretch; }
@@ -488,3 +447,13 @@ body[data-page="admin"] { background: var(--bg-surface); }
   color: var(--text-muted);
 }
 .checklist-progress { margin: 0 0 8px; }
+
+/* Base components: every pointer target is at least 44 x 44 CSS px (WCAG 2.5.5). */
+:is(.brand-badge, .menu-platform-link, .link-btn, .mobile-nav-toggle, .btn-kds-cancel, .custom-color-button, .ticket-checklist-row, #global-header a) {
+  min-height: 44px;
+}
+:is(.brand-badge, .menu-platform-link, .link-btn, #global-header a) { display: inline-flex; align-items: center; }
+.ticket-checklist-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ticket-checklist-row input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.custom-color-button input[type="color"] { width: 44px; height: 44px; }
+.p4-admin-sidebar > a { min-height: 44px; display: inline-flex; align-items: center; }

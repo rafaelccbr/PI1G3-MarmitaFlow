@@ -1,14 +1,37 @@
+import { BRAND_DEFAULT, SUPPORT_DEFAULT } from './design/tema.js';
+import { onRender, notifyRender } from './render-hooks.js';
+
 export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 }
 
-export function showActionError(message) {
+export function showToast(message, { type = 'status', duration = type === 'error' ? 6000 : 3000 } = {}) {
+  document.querySelector('body > .toast-notice')?.remove();
   const toast = document.createElement('div');
-  toast.className = 'toast-notice';
-  toast.setAttribute('role', 'alert');
-  toast.textContent = message;
+  toast.className = `toast-notice toast-${type}`;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  const text = document.createElement('span');
+  text.className = 'toast-text';
+  text.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'toast-close';
+  close.setAttribute('aria-label', 'Fechar aviso');
+  close.textContent = '×';
+  const dismiss = () => {
+    clearTimeout(timer);
+    toast.classList.add('is-leaving');
+    setTimeout(() => toast.remove(), 200);
+  };
+  close.addEventListener('click', dismiss);
+  toast.append(text, close);
   document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 6000);
+  notifyRender();
+  const timer = setTimeout(dismiss, duration);
+}
+
+export function showActionError(message) {
+  showToast(message, { type: 'error' });
 }
 
 export function asyncAction(action) {
@@ -31,13 +54,13 @@ export function clearRestaurantTheme(container) {
 }
 
 export function applyRestaurantTheme(container, restaurant, color = restaurant.primaryColor) {
-  const primary = /^#[\da-f]{6}$/i.test(color || '') ? color : '#FF6B00';
+  const primary = /^#[\da-f]{6}$/i.test(color || '') ? color : BRAND_DEFAULT;
   container.style.setProperty('--color-primary', primary);
   container.style.setProperty('--color-primary-dark', primary);
   container.style.setProperty('--color-primary-hover', primary);
   container.style.setProperty('--color-accent', primary);
   container.style.setProperty('--color-primary-light', `color-mix(in srgb, ${primary} 18%, var(--bg-surface))`);
-  container.style.setProperty('--color-secondary', restaurant.secondaryColor || '#047857');
+  container.style.setProperty('--color-secondary', restaurant.secondaryColor || SUPPORT_DEFAULT);
 }
 
 export function restaurantMenuUrl(slug) {
@@ -94,7 +117,7 @@ export function setupAccessibility(root) {
     }
     document.body.classList.toggle('has-dialog', Boolean(dialog));
   };
-  new MutationObserver(enhance).observe(root, { childList: true, subtree: true });
+  onRender(enhance);
   root.addEventListener('keydown', event => {
     const dialog = root.querySelector('.modal-overlay');
     if (!dialog) return;
@@ -107,4 +130,35 @@ export function setupAccessibility(root) {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   });
   enhance();
+}
+
+// Bibliotecas pesadas carregadas só quando a tela precisa delas (ficam em arquivos separados no build).
+export async function drawQrCode(canvas, text, width) {
+  try {
+    const { default: QRCode } = await import('qrcode');
+    if (canvas.isConnected) await QRCode.toCanvas(canvas, text, { width, margin: 1, color: { dark: '#0F172A', light: '#FFFFFF' } });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+export function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  import('canvas-confetti')
+    .then(({ default: confetti }) => confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } }))
+    .catch(() => {});
+}
+
+// Fotos da pasta assets com variantes WebP (160/400/800 e, no hero, 1200 px de largura).
+const RESPONSIVE_ASSETS = { brownie: 800, feijoada_flow: 800, frango_grelhado: 800, marmita_custom: 800, mascote_flow: 800, platform_hero: 1200, refrigerante: 800, salmao_orange: 800, suco_laranja: 800 };
+
+// Atributos de uma <img>: WebP responsivo para as fotos locais, a URL original para as demais.
+// width/height dão a proporção (evitam o salto de layout); sizes diz a largura exibida.
+export function imageAttrs(src, { alt = '', width, height = width, sizes = `${width}px`, eager = false, className = '' } = {}) {
+  const match = /^\/assets\/([a-z_]+)\.jpg$/.exec(src || '');
+  const max = match && RESPONSIVE_ASSETS[match[1]];
+  const source = max
+    ? `src="/assets/${match[1]}-400.webp" srcset="${[160, 400, 800, 1200].filter(w => w <= max).map(w => `/assets/${match[1]}-${w}.webp ${w}w`).join(', ')}" sizes="${sizes}"`
+    : `src="${escapeHTML(src)}"`;
+  return `${source} alt="${escapeHTML(alt)}" width="${width}" height="${height}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${className ? ` class="${className}"` : ''}`;
 }

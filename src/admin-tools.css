@@ -1,5 +1,5 @@
 .performance-panel {
-  --performance-accent: #b94312;
+  --performance-accent: var(--orange-45);
   color: var(--text-main);
   min-width: 0;
 }
@@ -72,9 +72,9 @@
 .order-option-group input { flex: none; }
 
 @media (prefers-color-scheme: dark) {
-  .performance-panel { --performance-accent: #ff9c65; }
+  .performance-panel { --performance-accent: var(--orange-74); }
 }
-@media (max-width: 430px) {
+@media (max-width: 480px) {
   .performance-bar span { font-size: .65rem; }
   .performance-totals { grid-template-columns: minmax(0, 1fr); }
   .performance-totals div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

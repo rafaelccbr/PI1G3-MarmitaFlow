@@ -1,4 +1,5 @@
 import { menuIcon } from '../menu-icons.js';
+import { onRender } from '../render-hooks.js';
 
 import { composeColorPicker } from './seletor-cor.js';
 
@@ -147,6 +148,6 @@ export function installCompositions(app) {
       });
     }
   }
-  new MutationObserver(refresh).observe(app, { childList: true, subtree: true });
+  onRender(refresh);
   refresh();
 }

@@ -2,12 +2,11 @@
 import { store, CUSTOMIZATION_OPTIONS } from '../store.js';
 import { compatibleCartOptions, resolveProductOptions } from '../product-options.js';
 import { productOptionsMarkup, readOptionSelection, optionSummaryMarkup } from './ProductOptionsMenu.js';
-import { sounds } from '../audio.js';
-import QRCode from 'qrcode';
-import confetti from 'canvas-confetti';
-import { escapeHTML, applyRestaurantTheme } from '../ui.js';
+import { escapeHTML, applyRestaurantTheme, drawQrCode, celebrate, imageAttrs, showToast } from '../ui.js';
 import { menuIcon } from '../menu-icons.js';
 import { orderCustomer } from '../order-customer.js';
+import { normalizeCouponCode, discountedCents } from '../coupons.js';
+import { notifyRender } from '../render-hooks.js';
 import '../menu-polish.css';
 
 let activeCategory = 'Todos';
@@ -17,7 +16,7 @@ let currentCustomization = null;
 let isCartOpen = false;
 let isCheckoutOpen = false;
 let activeOrderTrackingId = null;
-let discountPercent = 0;
+let appliedCoupon = null; // { code, percent } confirmado pelo servidor para este restaurante
 let couponCode = '';
 let orderType = 'delivery'; // 'delivery' ou 'pickup'
 let activeRestaurantSlug = null;
@@ -34,12 +33,17 @@ export function resetMenuState() {
   activeOrderTrackingId = null;
 }
 
-export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow') {
+export function renderRestaurantMenu(...args) {
+  paintRestaurantMenu(...args);
+  notifyRender();
+}
+
+function paintRestaurantMenu(container, navigateTo, slug = 'marmita-flow') {
   if (activeRestaurantSlug !== slug) {
     resetMenuState();
     activeCategory = 'Todos';
     searchQuery = '';
-    discountPercent = 0;
+    appliedCoupon = null;
     couponCode = '';
     orderType = 'delivery';
     activeRestaurantSlug = slug;
@@ -47,7 +51,7 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
   const restaurant = store.getRestaurantBySlug(slug);
   if (!restaurant) {
     container.innerHTML = `
-      <div style="text-align: center; padding: 80px 20px;">
+      <div class="rm-s1">
         <h1>Cardápio não encontrado</h1>
         <p>Confira o link recebido ou entre em contato com o restaurante.</p>
       </div>
@@ -64,8 +68,11 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
   const cart = store.cart.filter(item => item.restaurantId === restaurant.id);
   const cartSummary = store.getCartTotal(restaurant);
   const effectiveDeliveryFee = orderType === 'pickup' ? 0 : restaurant.deliveryFee;
-  const subtotalWithDiscount = cartSummary.subtotal * (1 - discountPercent / 100);
-  const finalTotal = Math.max(0, subtotalWithDiscount + effectiveDeliveryFee);
+  // Mesmo cálculo em centavos do servidor, para o total enviado bater com o validado.
+  const subtotalCents = Math.round(cartSummary.subtotal * 100);
+  const discountedSubtotalCents = appliedCoupon ? discountedCents(subtotalCents, appliedCoupon.percent) : subtotalCents;
+  const discountAmount = (subtotalCents - discountedSubtotalCents) / 100;
+  const finalTotal = Math.max(0, (discountedSubtotalCents + Math.round(effectiveDeliveryFee * 100)) / 100);
 
   // Categorias do restaurante
   const categories = ['Todos', ...new Set(products.map(p => p.category))];
@@ -85,12 +92,12 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
 
         <!-- BANNER DE CAPA DO RESTAURANTE -->
         <header class="restaurant-hero-banner">
-          <img src="${escapeHTML(restaurant.bannerUrl || '/assets/feijoada_flow.jpg')}" alt="Capa ${escapeHTML(restaurant.name)}" class="restaurant-banner-image" />
+          <img ${imageAttrs(restaurant.bannerUrl || '/assets/feijoada_flow.jpg', { alt: `Capa ${restaurant.name}`, width: 800, height: 600, sizes: '(max-width: 760px) 100vw, 50vw', eager: true, className: 'restaurant-banner-image' })} />
           <div class="restaurant-banner-gradient"></div>
 
           <div class="restaurant-banner-content">
             <div class="restaurant-brand-row">
-              <img src="${escapeHTML(restaurant.logoUrl || '/assets/mascote_flow.jpg')}" alt="${escapeHTML(restaurant.name)}" class="restaurant-logo-circle" />
+              <img ${imageAttrs(restaurant.logoUrl || '/assets/mascote_flow.jpg', { alt: restaurant.name, width: 64, eager: true, className: 'restaurant-logo-circle' })} />
               <div class="restaurant-main-info">
                 <div class="restaurant-title-line">
                   <h1>${escapeHTML(restaurant.name)}</h1>
@@ -164,17 +171,17 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
 
           ${filteredProducts.length === 0 ? `
             <div class="no-results-box">
-              <div style="font-size: 3rem; margin-bottom: 12px;">🔍</div>
+              <div class="empty-state-icon">${menuIcon('search')}</div>
               <h3>Nenhum prato encontrado para "${escapeHTML(searchQuery)}"</h3>
               <p>Tente buscar por outro termo ou navegue por outras categorias.</p>
-              <button class="btn-primary" id="btn-reset-filters" style="margin-top: 14px;">Ver Todos os Itens</button>
+              <button class="btn-primary rm-s2" id="btn-reset-filters" >Ver Todos os Itens</button>
             </div>
           ` : `
             <div class="dishes-grid">
               ${filteredProducts.map(prod => `
                 <div class="dish-card ${!prod.available ? 'dish-out-of-stock' : ''}" data-id="${prod.id}">
                   <div class="dish-image-wrapper">
-                    <img src="${escapeHTML(prod.image || '/assets/feijoada_flow.jpg')}" alt="${escapeHTML(prod.name)}" loading="lazy" />
+                    <img ${imageAttrs(prod.image || '/assets/feijoada_flow.jpg', { alt: prod.name, width: 400, sizes: '(max-width: 760px) 50vw, 520px' })} />
                     ${prod.isCustomizable ? '<span class="dish-badge-pill">Monte do seu jeito</span>' : ''}
                     ${!prod.available ? `<div class="dish-stock-overlay">Esgotado</div>` : ''}
                   </div>
@@ -212,11 +219,11 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
         <!-- RODAPÉ DO RESTAURANTE -->
         <footer class="restaurant-page-footer">
           <div class="footer-restaurant-details">
-            <img src="${escapeHTML(restaurant.logoUrl || '/assets/mascote_flow.jpg')}" alt="${escapeHTML(restaurant.name)}" class="footer-logo" />
+            <img ${imageAttrs(restaurant.logoUrl || '/assets/mascote_flow.jpg', { alt: restaurant.name, width: 48, className: 'footer-logo' })} />
             <div>
               <h3>${escapeHTML(restaurant.name)}</h3>
               <p>${escapeHTML(restaurant.address)} • WhatsApp: ${escapeHTML(restaurant.phone)}</p>
-              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Horário: Seg a Sáb das 10h30 às 15h30 e das 18h30 às 22h30</p>
+              <p class="rm-s3">Horário: Seg a Sáb das 10h30 às 15h30 e das 18h30 às 22h30</p>
             </div>
           </div>
         </footer>
@@ -240,27 +247,16 @@ export function renderRestaurantMenu(container, navigateTo, slug = 'marmita-flow
     ${selectedProductForCustomization ? renderCustomizationModalHtml(selectedProductForCustomization) : ''}
 
     <!-- MODAL 2: Sacola / Carrinho -->
-    ${isCartOpen ? renderCartModalHtml(cart, cartSummary, finalTotal, effectiveDeliveryFee, restaurant) : ''}
+    ${isCartOpen ? renderCartModalHtml(cart, cartSummary, finalTotal, effectiveDeliveryFee, restaurant, discountAmount) : ''}
 
     <!-- MODAL 3: Checkout Pix / Cartão -->
     ${isCheckoutOpen ? renderCheckoutModalHtml(finalTotal, restaurant) : ''}
 
     <!-- MODAL 4: Acompanhamento de Pedido em Tempo Real -->
-    ${activeOrderTrackingId ? renderOrderTrackerModalHtml(activeOrderTrackingId, restaurant, navigateTo) : ''}
+    ${activeOrderTrackingId ? renderOrderTrackerModalHtml(activeOrderTrackingId, restaurant) : ''}
   `;
 
   attachMenuEvents(container, restaurant, slug, navigateTo);
-}
-
-function getCategoryEmoji(cat) {
-  if (cat.includes('Tradicionais')) return '🍲';
-  if (cat.includes('Fit')) return '🥗';
-  if (cat.includes('Gourmet')) return '🥩';
-  if (cat.includes('Personalizável')) return '🍱';
-  if (cat.includes('Bebidas')) return '🥤';
-  if (cat.includes('Sobremesas')) return '🍫';
-  if (cat.includes('Massas')) return '🍝';
-  return '🍽️';
 }
 
 function renderCustomizationModalHtml(product) {
@@ -272,7 +268,7 @@ function renderCustomizationModalHtml(product) {
         <div class="modal-header-bar">
           <div>
             <h3>${product.optionGroups ? 'Personalize' : 'Monte Sua Marmita:'} ${escapeHTML(product.name)}</h3>
-            <span style="font-size: 0.82rem; color: var(--text-muted);">Escolha suas preferências para prepararmos no capricho</span>
+            <span class="rm-s4">Escolha suas preferências para prepararmos no capricho</span>
           </div>
           <button class="modal-close-btn" id="btn-close-custom-modal">&times;</button>
         </div>
@@ -361,7 +357,7 @@ function renderCustomizationModalHtml(product) {
           <div class="cust-step-box">
             <div class="cust-step-header">
               <span class="cust-step-title">5. Acompanhamentos (Escolha até 2)</span>
-              <span id="cust-sides-count" aria-live="polite" style="font-size: 0.78rem; font-weight: 700; color: var(--color-primary);">${custom.sides.length}/2 selecionados</span>
+              <span id="cust-sides-count" aria-live="polite" class="rm-s5">${custom.sides.length}/2 selecionados</span>
             </div>
             <div class="cust-options-list">
               ${CUSTOMIZATION_OPTIONS.sides.map(side => {
@@ -383,7 +379,7 @@ function renderCustomizationModalHtml(product) {
           <div class="cust-step-box">
             <div class="cust-step-header">
               <span class="cust-step-title">6. Adicionais Especiais</span>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">Opcional</span>
+              <span class="rm-s6">Opcional</span>
             </div>
             <div class="cust-options-list">
               ${CUSTOMIZATION_OPTIONS.addons.map(addon => {
@@ -409,8 +405,8 @@ function renderCustomizationModalHtml(product) {
             </div>
             <textarea 
               id="cust-notes-input" 
-              class="form-textarea" 
-              style="width: 100%; height: 75px; resize: none;" 
+              class="form-textarea rm-s7" 
+               
               placeholder="Ex: Marmita bem quente, sem cebola, salada fresca..."
             >${escapeHTML(custom.notes || '')}</textarea>
           </div>
@@ -419,12 +415,12 @@ function renderCustomizationModalHtml(product) {
 
         <div class="modal-footer-bar">
           <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Subtotal do item:</div>
-            <div id="cust-current-price" aria-live="polite" style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: var(--color-primary);">
+            <div class="rm-s8">Subtotal do item:</div>
+            <div id="cust-current-price" aria-live="polite" class="rm-s9">
               R$ ${calculateCurrentCustomizationPrice(product, custom).toFixed(2).replace('.', ',')}
             </div>
           </div>
-          <button class="btn-primary" id="btn-confirm-add-cart" style="padding: 12px 24px;">
+          <button class="btn-primary rm-s10" id="btn-confirm-add-cart" >
             <span>Adicionar ao Carrinho</span>
           </button>
         </div>
@@ -441,7 +437,7 @@ function renderAlternativeHtml(productId, restaurantId, cartItemId = '') {
   </button>`;
 }
 
-function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaurant) {
+function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaurant, discountAmount) {
   const menuProducts = store.getProductsByRestaurant(restaurant.id);
   const canUpdate = item => menuProducts.some(p => p.id === item.productId && p.available);
   const unavailableItems = cart.filter(item => !menuProducts.some(p => p.id === item.productId && p.available && compatibleCartOptions(p, item)));
@@ -451,7 +447,7 @@ function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaur
         <div class="modal-header-bar">
           <div>
             <h3>Sua sacola</h3>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(restaurant.name)}</span>
+            <span class="rm-s11">${escapeHTML(restaurant.name)}</span>
           </div>
           <button class="modal-close-btn" id="btn-close-cart-modal">&times;</button>
         </div>
@@ -471,16 +467,16 @@ function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaur
           </div>
 
           ${cart.length === 0 ? `
-            <div style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
-              <div style="font-size: 3.5rem; margin-bottom: 12px;">🧺</div>
-              <h4 style="font-family: var(--font-heading); font-size: 1.15rem; color: var(--text-main); margin-bottom: 6px;">Sua sacola está vazia</h4>
-              <p style="font-size: 0.88rem;">Escolha seus pratos favoritos no cardápio de ${escapeHTML(restaurant.name)}!</p>
+            <div class="rm-s12">
+              <div class="empty-state-icon">${menuIcon('bag')}</div>
+              <h4 class="rm-s13">Sua sacola está vazia</h4>
+              <p class="rm-s14">Escolha seus pratos favoritos no cardápio de ${escapeHTML(restaurant.name)}!</p>
             </div>
           ` : `
             <div class="cart-items-list">
               ${cart.map(item => `
                 <div class="cart-item-card">
-                  <img class="cart-dish-photo" src="${escapeHTML(store.products.find(p => p.id === item.productId)?.image || '/assets/feijoada_flow.jpg')}" alt="" />
+                  <img ${imageAttrs(store.products.find(p => p.id === item.productId)?.image || '/assets/feijoada_flow.jpg', { width: 80, className: 'cart-dish-photo' })} />
                   <div class="cart-item-details">
                     <h4 class="cart-item-title">${escapeHTML(item.productName)}</h4>
                     ${unavailableItems.includes(item) ? `
@@ -513,24 +509,24 @@ function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaur
 
             <!-- Cupom -->
             <div class="coupon-box">
-              <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 6px;">Cupom de Desconto:</div>
-              <div style="display: flex; gap: 8px;">
+              <div class="rm-s15">Cupom de Desconto:</div>
+              <div class="rm-s16">
                 <input 
                   type="text" 
                   id="coupon-input" 
-                  class="form-input" 
-                  placeholder="Ex: MARMITA10" 
-                  value="${couponCode}"
-                  style="text-transform: uppercase;"
+                  class="form-input rm-s17" 
+                  placeholder="Código do cupom" 
+                  value="${escapeHTML(couponCode)}"
+                  
                 />
-                <button class="btn-secondary" id="btn-apply-coupon" style="padding: 8px 16px;">Aplicar</button>
+                <button class="btn-secondary rm-s18" id="btn-apply-coupon" >Aplicar</button>
               </div>
-              ${discountPercent > 0 ? `
-                <div style="color: var(--color-secondary); font-size: 0.8rem; font-weight: 700; margin-top: 6px;">
-                  ✓ Cupom MARMITA10 aplicado: 10% OFF!
+              ${appliedCoupon ? `
+                <div class="rm-s19">
+                  ✓ Cupom ${escapeHTML(appliedCoupon.code)} aplicado: ${appliedCoupon.percent}% OFF!
                 </div>
               ` : `
-                <div style="color: var(--text-muted); font-size: 0.72rem; margin-top: 4px;">
+                <div class="rm-s20">
                   Tem um cupom? Aplique antes de continuar.
                 </div>
               `}
@@ -542,10 +538,10 @@ function renderCartModalHtml(cart, cartSummary, finalTotal, deliveryFee, restaur
                 <span>Subtotal</span>
                 <span>R$ ${cartSummary.subtotal.toFixed(2).replace('.', ',')}</span>
               </div>
-              ${discountPercent > 0 ? `
+              ${appliedCoupon ? `
                 <div class="summary-line discount">
-                  <span>Desconto (10%)</span>
-                  <span>- R$ ${(cartSummary.subtotal * (discountPercent / 100)).toFixed(2).replace('.', ',')}</span>
+                  <span>Desconto (${appliedCoupon.percent}%)</span>
+                  <span>- R$ ${discountAmount.toFixed(2).replace('.', ',')}</span>
                 </div>
               ` : ''}
               <div class="summary-line">
@@ -578,18 +574,18 @@ function renderCheckoutModalHtml(finalTotal, restaurant) {
         <div class="modal-header-bar">
           <div>
             <h3>Finalizar pedido de demonstração</h3>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Pedido enviado direto para a cozinha de ${escapeHTML(restaurant.name)}</span>
+            <span class="rm-s11">Pedido enviado direto para a cozinha de ${escapeHTML(restaurant.name)}</span>
           </div>
           <button class="modal-close-btn" id="btn-close-checkout">&times;</button>
         </div>
 
         <div class="modal-scroll-body">
           <p class="demo-notice">Este pedido é uma simulação. Nenhum valor será cobrado e não há confirmação bancária nesta versão.</p>
-          <div style="margin-bottom: 24px;">
-            <h4 style="font-family: var(--font-heading); font-size: 1rem; font-weight: 800; margin-bottom: 12px;">
-              📍 Seus dados para ${orderType === 'pickup' ? 'retirada' : 'entrega'}
+          <div class="rm-s21">
+            <h4 class="rm-s22">
+              Seus dados para ${orderType === 'pickup' ? 'retirada' : 'entrega'}
             </h4>
-            <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="rm-s23">
               <label for="cust-name-input">Nome</label>
               <input type="text" id="cust-name-input" class="form-input" autocomplete="name" maxlength="200" placeholder="Seu nome" value="${escapeHTML(checkoutDraft.customerName)}" required />
               <label for="cust-phone-input">Telefone com DDD</label>
@@ -601,26 +597,26 @@ function renderCheckoutModalHtml(finalTotal, restaurant) {
             </div>
           </div>
 
-          <div style="margin-bottom: 20px;">
-            <h4 style="font-family: var(--font-heading); font-size: 1rem; font-weight: 800; margin-bottom: 12px;">
-              💳 Forma de Pagamento
+          <div class="rm-s24">
+            <h4 class="rm-s22">
+              Forma de Pagamento
             </h4>
             
-            <div style="display: flex; gap: 10px; margin-bottom: 14px;">
-              <button class="btn-secondary" id="btn-tab-pix" style="flex: 1; border-color: var(--color-secondary); background: var(--color-secondary-light); color: var(--color-secondary-hover); font-weight: 700;">
-                ⚡ Pix Instantâneo
+            <div class="rm-s25">
+              <button class="btn-secondary rm-s26" id="btn-tab-pix" >
+                Pix Instantâneo
               </button>
-              <button class="btn-secondary" id="btn-tab-card" style="flex: 1; font-weight: 700;">
-                💳 Cartão
+              <button class="btn-secondary rm-s27" id="btn-tab-card" >
+                Cartão
               </button>
             </div>
 
             <!-- Pix -->
             <div id="checkout-pix-box" class="pix-container-box">
-              <div style="font-size: 0.88rem; font-weight: 700; color: var(--color-secondary-hover); margin-bottom: 4px;">
+              <div class="rm-s28">
                 Chave Pix de ${escapeHTML(restaurant.name)}: ${escapeHTML(restaurant.pixKey)}
               </div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 14px;">
+              <div class="rm-s29">
                 Escaneie o QR Code ou use a chave Copia e Cola
               </div>
 
@@ -637,15 +633,15 @@ function renderCheckoutModalHtml(finalTotal, restaurant) {
                 <button class="btn-copy-pix" id="btn-copy-pix">Copiar Pix</button>
               </div>
 
-              <button class="btn-primary" id="btn-simulate-pix-paid" style="width: 100%; background: var(--color-secondary); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35); padding: 12px;">
+              <button class="btn-primary rm-s30" id="btn-simulate-pix-paid" >
                 Simular pagamento Pix · R$ ${finalTotal.toFixed(2).replace('.', ',')}
               </button>
             </div>
 
             <!-- Cartão -->
-            <div id="checkout-card-box" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px;">
-              <p style="margin-bottom: 16px; font-size: 14px;">Experimente o fluxo de cartão sem informar dados bancários.</p>
-              <button class="btn-primary" id="btn-simulate-card-paid" style="width: 100%; padding: 12px;">
+            <div id="checkout-card-box" class="rm-s31">
+              <p class="rm-s32">Experimente o fluxo de cartão sem informar dados bancários.</p>
+              <button class="btn-primary rm-s33" id="btn-simulate-card-paid" >
                 Simular pagamento no cartão · R$ ${finalTotal.toFixed(2).replace('.', ',')}
               </button>
             </div>
@@ -657,59 +653,47 @@ function renderCheckoutModalHtml(finalTotal, restaurant) {
   `;
 }
 
-function renderOrderTrackerModalHtml(orderId, restaurant, navigateTo) {
+function renderOrderTrackerModalHtml(orderId, restaurant) {
   const order = store.orders.find(o => o.id === orderId) || store.orders[0];
   if (!order) return '';
 
   const steps = [
-    { key: 'recebido', label: 'Pedido Confirmado', desc: 'Recebido pelo restaurante e enviado à cozinha', icon: '📝' },
-    { key: 'preparo', label: 'Em Preparo no Fogão', desc: 'Montando as marmitas na linha de produção', icon: '🍳' },
-    { key: 'pronto', label: 'Pronto / Saiu para Entrega', desc: 'Checklist conferido, marmita selada', icon: '🛵' },
-    { key: 'entregue', label: 'Entregue com Sucesso', desc: 'Bom apetite!', icon: '✨' }
+    { key: 'recebido', label: 'Pedido Confirmado', desc: 'Recebido pelo restaurante e enviado à cozinha' },
+    { key: 'preparo', label: 'Em Preparo no Fogão', desc: 'Montando as marmitas na linha de produção' },
+    { key: 'pronto', label: 'Pronto / Saiu para Entrega', desc: 'Checklist conferido, marmita selada' },
+    { key: 'entregue', label: 'Entregue com Sucesso', desc: 'Bom apetite!' }
   ];
 
   const currentIdx = steps.findIndex(s => s.key === order.status);
 
   return `
     <div class="modal-overlay" id="modal-tracker-overlay">
-      <div class="modal-content-card" style="max-width: 540px;">
-        <div class="modal-header-bar" style="background: var(--color-primary-light);">
+      <div class="modal-content-card rm-s34" >
+        <div class="modal-header-bar rm-s35" >
           <div>
-            <div style="font-size: 0.75rem; font-weight: 800; color: var(--color-primary); text-transform: uppercase;">
+            <div class="rm-s36">
               Acompanhamento ao Vivo
             </div>
-            <h3 style="color: var(--text-main);">Pedido #${order.orderNumber} • ${escapeHTML(restaurant.name)}</h3>
+            <h3 class="rm-s37">Pedido #${order.orderNumber} • ${escapeHTML(restaurant.name)}</h3>
           </div>
           <button class="modal-close-btn" id="btn-close-tracker">&times;</button>
         </div>
 
         <div class="modal-scroll-body">
-          <div style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
+          <div class="rm-s38">
             ${steps.map((st, i) => {
               const isPassed = i <= currentIdx;
               const isCurrent = i === currentIdx;
               return `
-                <div style="display: flex; gap: 14px; position: relative;">
-                  <div style="
-                    width: 40px; 
-                    height: 40px; 
-                    border-radius: 50%; 
-                    background: ${isCurrent ? 'var(--color-primary)' : isPassed ? 'var(--color-secondary)' : 'var(--bg-elevated)'};
-                    color: ${isPassed || isCurrent ? '#fff' : 'var(--text-muted)'};
-                    display: flex; 
-                    align-items: center; 
-                    justify-content: center; 
-                    font-size: 1.15rem;
-                    flex-shrink: 0;
-                    box-shadow: ${isCurrent ? '0 4px 15px rgba(255, 107, 0, 0.4)' : 'none'};
-                  ">
-                    ${st.icon}
+                <div class="rm-s39">
+                  <div class="tracker-node ${isCurrent ? 'is-current' : isPassed ? 'is-passed' : ''}">
+                    ${i + 1}
                   </div>
-                  <div style="flex: 1;">
-                    <div style="font-family: var(--font-heading); font-size: 0.98rem; font-weight: 800; color: ${isCurrent ? 'var(--color-primary)' : isPassed ? 'var(--text-main)' : 'var(--text-muted)'};">
-                      ${st.label} ${isCurrent ? '<span style="font-size: 0.72rem; background: var(--color-primary-light); color: var(--color-primary); padding: 2px 8px; border-radius: 99px; margin-left: 6px;">Atual</span>' : ''}
+                  <div class="rm-s40">
+                    <div class="tracker-label ${isCurrent ? 'is-current' : isPassed ? 'is-passed' : ''}">
+                      ${st.label} ${isCurrent ? '<span class="rm-s41">Atual</span>' : ''}
                     </div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                    <div class="rm-s11">
                       ${st.desc}
                     </div>
                   </div>
@@ -718,26 +702,33 @@ function renderOrderTrackerModalHtml(orderId, restaurant, navigateTo) {
             }).join('')}
           </div>
 
-          <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px;">
-            <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;">
+          ${order.status === 'cancelado' ? `
+            <div class="tracker-cancelled-notice" role="status">
+              <strong>Pedido cancelado pelo restaurante.</strong>
+              <span>Em caso de dúvida, entre em contato com ${escapeHTML(restaurant.name)}.</span>
+            </div>
+          ` : ''}
+
+          <div class="rm-s42">
+            <div class="rm-s43">
               Itens do Pedido:
             </div>
             ${order.items.map(it => `
-              <div style="margin-bottom: 8px; font-size: 0.88rem;">
+              <div class="rm-s44">
                 <strong>${it.qty}x ${escapeHTML(it.productName)}</strong>
-                ${it.size ? `<span style="color: var(--text-muted); font-size: 0.78rem;"> • ${escapeHTML(it.size)}</span>` : ''}
+                ${it.size ? `<span class="rm-s45"> • ${escapeHTML(it.size)}</span>` : ''}
                 ${optionSummaryMarkup(it.optionSummary, 'cart-spec')}
               </div>
             `).join('')}
-            <div style="border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-weight: 800;">
+            <div class="rm-s46">
               <span>Total do pedido (${escapeHTML(order.paymentMethod)} simulado):</span>
-              <span style="color: var(--color-primary);">R$ ${order.total.toFixed(2).replace('.', ',')}</span>
+              <span class="rm-s47">R$ ${order.total.toFixed(2).replace('.', ',')}</span>
             </div>
           </div>
         </div>
 
         <div class="modal-footer-bar">
-          <button class="btn-secondary" id="btn-new-order-flow" style="width: 100%;">
+          <button class="btn-secondary rm-s48" id="btn-new-order-flow" >
             Fazer Novo Pedido
           </button>
         </div>
@@ -836,7 +827,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         }, restaurant.id);
         isCartOpen = !!pendingReplacement;
         pendingReplacement = null;
-        showMenuToast(`✓ ${product.name} adicionado à sacola!`);
+        showToast(`✓ ${product.name} adicionado à sacola!`);
         renderRestaurantMenu(container, navigateTo, slug);
       }
   };
@@ -890,7 +881,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
               const sideObj = CUSTOMIZATION_OPTIONS.sides.find(s => s.id === id);
               if (sideObj) currentCustomization.sides.push(sideObj);
             } else {
-              showMenuToast('Máximo de 2 acompanhamentos permitidos!');
+              showToast('Máximo de 2 acompanhamentos permitidos!');
             }
           }
         } else if (type === 'addon') {
@@ -942,7 +933,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         if (!resolveProductOptions(product, selection, { partial: true })) {
           choice.checked = false;
           const group = product.optionGroups.find(group => group.id === fieldset.dataset.optionGroup);
-          showMenuToast(`Escolha até ${group.max} opção(ões) em ${group.label}.`);
+          showToast(`Escolha até ${group.max} opção(ões) em ${group.label}.`);
           return;
         }
         currentCustomization.selection = selection;
@@ -957,7 +948,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         pendingReplacement = null;
         selectedProductForCustomization = null;
         renderRestaurantMenu(container, navigateTo, slug);
-        showMenuToast('Este prato não está disponível no momento. Escolha outro item.');
+        showToast('Este prato não está disponível no momento. Escolha outro item.');
         return;
       }
       const notesField = container.querySelector('#cust-notes-input');
@@ -970,7 +961,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         const missing = product.optionGroups.find(group => (currentCustomization.selection.find(item => item.groupId === group.id)?.optionIds.length || 0) < group.min);
         if (missing) {
           dialog.querySelector(`[data-option-group="${missing.id}"] input`)?.focus();
-          showMenuToast(`Escolha pelo menos ${missing.min} opção(ões) em ${missing.label}.`);
+          showToast(`Escolha pelo menos ${missing.min} opção(ões) em ${missing.label}.`);
         }
         return;
       }
@@ -992,7 +983,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         qty: pendingReplacement?.qty || 1
       }, restaurant.id);
 
-      showMenuToast(`✓ ${selectedProductForCustomization.name} adicionada à sacola!`);
+      showToast(`✓ ${selectedProductForCustomization.name} adicionada à sacola!`);
       selectedProductForCustomization = null;
       isCartOpen = !!pendingReplacement;
       pendingReplacement = null;
@@ -1044,18 +1035,20 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
       });
     });
 
-    container.querySelector('#btn-apply-coupon')?.addEventListener('click', () => {
-      const code = container.querySelector('#coupon-input')?.value.trim().toUpperCase();
-      couponCode = code;
-      if (code === 'MARMITA10') {
-        discountPercent = 10;
-        showMenuToast('Cupom MARMITA10 aplicado com 10% OFF! 🎉');
-      } else if (code === '') {
-        discountPercent = 0;
-      } else {
-        showMenuToast('Cupom inválido. Tente MARMITA10');
+    container.querySelector('#btn-apply-coupon')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      couponCode = normalizeCouponCode(container.querySelector('#coupon-input')?.value);
+      appliedCoupon = null;
+      if (couponCode) {
+        button.disabled = true;
+        try {
+          appliedCoupon = await store.checkCoupon(restaurant.id, couponCode);
+          showToast(`Cupom ${appliedCoupon.code} aplicado com ${appliedCoupon.percent}% OFF!`);
+        } catch (error) {
+          showToast(error.message);
+        }
       }
-      renderRestaurantMenu(container, navigateTo, slug);
+      if (activeRestaurantSlug === slug) renderRestaurantMenu(container, navigateTo, slug);
     });
 
     container.querySelector('#btn-proceed-checkout')?.addEventListener('click', () => {
@@ -1063,7 +1056,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         store.validateOrderItems(restaurant.id, store.cart.filter(item => item.restaurantId === restaurant.id));
       } catch (error) {
         renderRestaurantMenu(container, navigateTo, slug);
-        showMenuToast(error.message);
+        showToast(error.message);
         return;
       }
       isCartOpen = false;
@@ -1099,9 +1092,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
     const canvas = container.querySelector('#pix-qr-canvas');
     if (canvas) {
       const pixCode = container.querySelector('#pix-code-field')?.value || 'pix_code';
-      QRCode.toCanvas(canvas, pixCode, { width: 180, margin: 1, color: { dark: '#0F172A', light: '#FFFFFF' } }, (err) => {
-        if (err) console.error(err);
-      });
+      drawQrCode(canvas, pixCode, 180);
     }
 
     container.querySelector('#btn-copy-pix')?.addEventListener('click', async () => {
@@ -1109,11 +1100,11 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
       if (field) {
         try {
           await navigator.clipboard.writeText(field.value);
-          showMenuToast('Código Pix copiado!');
+          showToast('Código Pix copiado!');
         } catch {
           field.focus();
           field.select();
-          showMenuToast('Selecione e copie o código Pix no campo acima.');
+          showToast('Selecione e copie o código Pix no campo acima.');
         }
       }
     });
@@ -1169,7 +1160,7 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
           ...customerDetails,
           paymentMethod: method,
           orderType,
-          couponCode: discountPercent ? 'MARMITA10' : '',
+          couponCode: appliedCoupon?.code || '',
           subtotal: cartSummary.subtotal,
           deliveryFee: effectiveFee,
           total: total,
@@ -1177,22 +1168,26 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
         });
       } catch (error) {
         if (error.status === 409) {
+          // O dono pode ter pausado o cupom: confere de novo para a sacola mostrar o total correto.
+          if (appliedCoupon) {
+            appliedCoupon = await store.checkCoupon(restaurant.id, appliedCoupon.code).catch(checkError => checkError.status === 404 ? null : appliedCoupon);
+          }
           isCheckoutOpen = false;
           isCartOpen = true;
           renderRestaurantMenu(container, navigateTo, slug);
         }
-        showMenuToast(error.message);
+        showToast(error.message);
         return;
       }
 
-      sounds.playSuccessSound();
-      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      // Sem som para o cliente: o aviso sonoro é só da cozinha do dono.
+      celebrate();
 
       isCheckoutOpen = false;
       checkoutDraft = { customerName: '', customerPhone: '', address: '' };
       activeOrderTrackingId = newOrder.id;
       renderRestaurantMenu(container, navigateTo, slug);
-      showMenuToast(`🎉 Pedido #${newOrder.orderNumber} realizado com sucesso! Enviado à cozinha!`);
+      showToast(`Pedido #${newOrder.orderNumber} realizado com sucesso! Enviado à cozinha!`);
     };
 
     container.querySelector('#btn-simulate-pix-paid')?.addEventListener('click', () => handleCompletePayment('Pix'));
@@ -1218,21 +1213,4 @@ function attachMenuEvents(container, restaurant, slug, navigateTo) {
       renderRestaurantMenu(container, navigateTo, slug);
     });
   }
-}
-
-function showMenuToast(msg) {
-  const existing = document.querySelector('.toast-notice');
-  if (existing) existing.remove();
-
-  const toast = document.createElement('div');
-  toast.className = 'toast-notice';
-  toast.setAttribute('role', 'status');
-  toast.textContent = msg;
-  document.body.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(20px)';
-    setTimeout(() => toast.remove(), 300);
-  }, 3000);
 }

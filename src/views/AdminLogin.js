@@ -1,6 +1,7 @@
 // MarmitaFlow - Login do Administrador do Restaurante (Área Restrita)
+import { menuIcon } from '../menu-icons.js';
 import { store } from '../store.js';
-import { asyncAction } from '../ui.js';
+import { asyncAction, imageAttrs } from '../ui.js';
 
 export function renderAdminLogin(container, navigateTo) {
   // Se já estiver logado, redireciona diretamente para o painel
@@ -15,22 +16,22 @@ export function renderAdminLogin(container, navigateTo) {
         <p class="intro-label">Sua operação, em um só lugar</p>
         <h2>Mais tempo para<br>o que sai da cozinha.</h2>
         <p>Atualize o cardápio, acompanhe os pedidos e organize o preparo. Entre para cuidar do seu restaurante.</p>
-        <img src="/assets/feijoada_flow.jpg" alt="Feijoada com arroz, couve e acompanhamentos" width="600" height="400" />
+        <img ${imageAttrs('/assets/feijoada_flow.jpg', { alt: 'Feijoada com arroz, couve e acompanhamentos', width: 600, height: 400, sizes: '(max-width: 760px) 100vw, 50vw', eager: true })} />
       </aside>
       <div class="auth-card">
         
         <div class="auth-header">
           <div class="auth-logo-badge">
-            <span>🔐</span>
+            <span>${menuIcon('lock')}</span>
           </div>
           <h1>Bem-vindo de volta.</h1>
           <p>Acesse o painel administrativo exclusivo do seu restaurante</p>
         </div>
 
         <form id="admin-login-form" class="auth-form">
-          <div id="login-error-alert" class="login-error-alert" role="alert" style="display: none;"></div>
+          <div id="login-error-alert" class="login-error-alert al-s1" role="alert" ></div>
 
-          <div class="form-group" style="margin-bottom: 16px;">
+          <div class="form-group al-s2" >
             <label class="form-label">E-mail do Administrador</label>
             <input 
               type="email" 
@@ -43,7 +44,7 @@ export function renderAdminLogin(container, navigateTo) {
             />
           </div>
 
-          <div class="form-group" style="margin-bottom: 24px;">
+          <div class="form-group al-s3" >
             <label class="form-label">Senha de Acesso</label>
             <input 
               type="password" 
@@ -56,23 +57,23 @@ export function renderAdminLogin(container, navigateTo) {
             />
           </div>
 
-          <button type="submit" class="btn-primary" style="width: 100%; padding: 12px; font-size: 1rem;">
+          <button type="submit" class="btn-primary al-s4" >
             Entrar no painel →
           </button>
         </form>
 
         <!-- Atalhos rápidos para testar a demonstração -->
         <div class="demo-logins-box">
-          <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px;">
+          <div class="al-s5">
             Explore uma conta de demonstração
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <button class="btn-secondary btn-quick-login" data-email="admin@marmitaflow.com" data-pass="123456" style="justify-content: flex-start; text-align: left;">
-              🍱 <strong>Marmita Flow</strong> (admin@marmitaflow.com)
+          <div class="al-s6">
+            <button class="btn-secondary btn-quick-login al-s7" data-email="admin@marmitaflow.com" data-pass="123456" >
+              <strong>Marmita Flow</strong> (admin@marmitaflow.com)
             </button>
-            <button class="btn-secondary btn-quick-login" data-email="nona@cantina.com" data-pass="123456" style="justify-content: flex-start; text-align: left;">
-              🍝 <strong>Cantina da Nona</strong> (nona@cantina.com)
+            <button class="btn-secondary btn-quick-login al-s7" data-email="nona@cantina.com" data-pass="123456" >
+              <strong>Cantina da Nona</strong> (nona@cantina.com)
             </button>
           </div>
         </div>

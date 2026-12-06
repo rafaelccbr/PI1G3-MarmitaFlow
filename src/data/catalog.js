@@ -57,7 +57,7 @@ export const INITIAL_PRODUCTS = [
     price: 29.90,
     description: 'Feijoada completa com arroz soltinho, feijão preto encorpado, couve refogada no alho, farofa crocante de milho com bacon, fatias de laranja e torresmo pururuca.',
     image: '/assets/feijoada_flow.jpg',
-    badge: 'Mais Vendido 🔥',
+    badge: 'Mais Vendido',
     isCustomizable: true,
     available: true,
     suggestedAlternativeId: 'prod-mf-frango'
@@ -70,7 +70,7 @@ export const INITIAL_PRODUCTS = [
     price: 27.90,
     description: 'Filé de peito de frango grelhado marinado com ervas finas, arroz integral com sementes, feijão preto, legumes salteados no azeite e saladinha fresca.',
     image: '/assets/frango_grelhado.jpg',
-    badge: 'Fit Saudável 🥗',
+    badge: 'Fit Saudável',
     isCustomizable: true,
     available: true,
     suggestedAlternativeId: 'prod-mf-feijoada'
@@ -83,7 +83,7 @@ export const INITIAL_PRODUCTS = [
     price: 32.90,
     description: 'Filé de salmão grelhado regado com redução cítrica de laranja e ervas frescas, arroz com brócolis aromático e cenouras baby salteadas na manteiga de ervas.',
     image: '/assets/salmao_orange.jpg',
-    badge: 'Chef Especial 🌟',
+    badge: 'Chef Especial',
     isCustomizable: true,
     available: true,
     suggestedAlternativeId: 'prod-mf-frango'
@@ -96,7 +96,7 @@ export const INITIAL_PRODUCTS = [
     price: 26.90,
     description: 'Crie sua refeição perfeita: escolha o tamanho, 1 proteína nobre, 1 base, 1 tipo de feijão, 2 acompanhamentos frescos e adicionais ao seu gosto.',
     image: '/assets/marmita_custom.jpg',
-    badge: '100% Você 🎯',
+    badge: '100% Você',
     isCustomizable: true,
     available: true,
     suggestedAlternativeId: 'prod-mf-feijoada'
@@ -109,7 +109,7 @@ export const INITIAL_PRODUCTS = [
     price: 8.00,
     description: '100% fruta espremida na hora com gelo e fatia de laranja, super refrescante e sem conservantes.',
     image: '/assets/suco_laranja.jpg',
-    badge: 'Natural 🍊',
+    badge: 'Natural',
     isCustomizable: false,
     available: true
   },
@@ -121,7 +121,7 @@ export const INITIAL_PRODUCTS = [
     price: 6.00,
     description: 'Gelado na temperatura perfeita (Guaraná, Coca-Cola ou Soda).',
     image: '/assets/refrigerante.jpg',
-    badge: 'Gelado 🧊',
+    badge: 'Gelado',
     isCustomizable: false,
     available: true
   },
@@ -133,7 +133,7 @@ export const INITIAL_PRODUCTS = [
     price: 9.50,
     description: 'Massa cremosa e molhadinha com pedaços de nozes crocantes e chocolate nobre.',
     image: '/assets/brownie.jpg',
-    badge: 'Doce Paixão 🍫',
+    badge: 'Doce Paixão',
     isCustomizable: false,
     available: true
   },
@@ -147,7 +147,7 @@ export const INITIAL_PRODUCTS = [
     price: 31.90,
     description: 'Massa artesanal recheada com carne nobre cozida lentamente no molho de tomate rústico e queijo gratinado.',
     image: '/assets/marmita_custom.jpg',
-    badge: 'Receita de Família 👵',
+    badge: 'Receita de Família',
     isCustomizable: true,
     available: true
   },
@@ -159,7 +159,7 @@ export const INITIAL_PRODUCTS = [
     price: 28.50,
     description: 'Polenta cremosa com queijo e galinha caipira desfiada ao molho com ervas frescas.',
     image: '/assets/frango_grelhado.jpg',
-    badge: 'Clássico 🍲',
+    badge: 'Clássico',
     isCustomizable: true,
     available: true
   }

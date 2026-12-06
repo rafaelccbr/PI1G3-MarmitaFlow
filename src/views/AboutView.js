@@ -1,5 +1,6 @@
 // MarmitaFlow - Página Institucional Sobre o Projeto e Equipe Acadêmica
-import { store } from '../store.js';
+
+import { imageAttrs } from '../ui.js';
 
 export function renderAboutView(container, navigateTo) {
   container.innerHTML = `
@@ -48,7 +49,7 @@ export function renderAboutView(container, navigateTo) {
           <div class="pillar-icon" aria-hidden="true">04 / Cozinha</div>
           <h3>Comanda Digital na Cozinha (KDS)</h3>
           <p>
-            Os pedidos caem instantaneamente na tela da cozinha com checklist de itens, aviso sonoro e controle de status: Recebido ➔ Em Preparo ➔ Pronto ➔ Entregue.
+            Os pedidos caem instantaneamente na tela da cozinha com checklist de itens, aviso sonoro e controle de status: Recebido Em Preparo Pronto Entregue.
           </p>
         </div>
       </section>
@@ -63,23 +64,23 @@ export function renderAboutView(container, navigateTo) {
           </p>
           <div class="story-actions">
             <button class="btn-primary" id="btn-about-visit-mf">
-              🍱 Acessar Cardápio do Marmita Flow
+              Acessar Cardápio do Marmita Flow
             </button>
             <button class="btn-secondary" id="btn-about-create-rest">
-              ✨ Quero Abrir Meu Restaurante
+              Quero Abrir Meu Restaurante
             </button>
           </div>
         </div>
         <div class="flagship-story-media">
-          <img src="/assets/feijoada_flow.jpg" alt="Marmita Flow Prato Oficial" />
+          <img ${imageAttrs('/assets/feijoada_flow.jpg', { alt: 'Marmita Flow Prato Oficial', width: 800, sizes: '(max-width: 760px) 100vw, 50vw' })} />
         </div>
       </section>
 
       <!-- EQUIPE DO PROJETO -->
       <section class="team-section">
-        <div class="section-header" style="text-align: center; margin-bottom: 32px;">
-          <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-main);">Equipe de Desenvolvimento</h2>
-          <p style="color: var(--text-muted); font-size: 1rem;">Estudantes responsáveis pelo desenvolvimento do MarmitaFlow</p>
+        <div class="section-header ab-s1" >
+          <h2 class="ab-s2">Equipe de Desenvolvimento</h2>
+          <p class="ab-s3">Estudantes responsáveis pelo desenvolvimento do MarmitaFlow</p>
         </div>
 
         <div class="team-grid">
@@ -109,7 +110,7 @@ export function renderAboutView(container, navigateTo) {
       <div class="about-cta-footer">
         <h2>Pronto para transformar a gestão de cardápios?</h2>
         <p>Crie um restaurante independente ou faça um pedido demonstrativo agora mesmo.</p>
-        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px;">
+        <div class="ab-s4">
           <button class="btn-primary" id="btn-cta-create">Cadastrar Restaurante</button>
           <button class="btn-secondary" id="btn-cta-explore">Ver Todos os Restaurantes</button>
         </div>

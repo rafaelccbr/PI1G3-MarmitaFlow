@@ -1,12 +1,6 @@
-// MarmitaFlow - Multi-Tenant State Store com Autenticação e Restaurantes Independentes
+// MarmitaFlow - estado do navegador. Os dados vêm da API; só a sacola fica no localStorage.
 
-export const STORAGE_KEYS = {
-  RESTAURANTS: 'marmitaflow_restaurants_v2',
-  PRODUCTS: 'marmitaflow_products_v2',
-  ORDERS: 'marmitaflow_orders_v2',
-  CART: 'marmitaflow_cart_v2',
-  AUTH: 'marmitaflow_auth_v2'
-};
+export const CART_KEY = 'marmitaflow_cart_v2';
 
 const safeStorage = {
   getItem: (key) => {
@@ -29,51 +23,27 @@ const safeStorage = {
   }
 };
 
-import { INITIAL_RESTAURANTS, INITIAL_PRODUCTS, CUSTOMIZATION_OPTIONS } from './data/catalog.js';
+import { CUSTOMIZATION_OPTIONS } from './data/catalog.js';
 import { apiRequest } from './api.js';
 import { compatibleCartOptions, resolveProductOptions } from './product-options.js';
-export { INITIAL_RESTAURANTS, INITIAL_PRODUCTS, CUSTOMIZATION_OPTIONS } from './data/catalog.js';
+export { CUSTOMIZATION_OPTIONS } from './data/catalog.js';
 
 class MultiTenantStore {
   constructor() {
     this.listeners = [];
-    this.remote = typeof window !== 'undefined';
-    this.loadState();
+    this.restaurants = [];
+    this.products = [];
+    this.orders = [];
+    this.coupons = [];
+    this.orderStats = null;
+    this.auth = { loggedIn: false, restaurantId: null };
+    this.loadCart();
   }
 
-  loadState() {
-    if (this.remote) {
-      this.restaurants ??= [];
-      this.products ??= [];
-      this.orders ??= [];
-      this.auth ??= { loggedIn: false, restaurantId: null };
-      try { this.cart = JSON.parse(safeStorage.getItem(STORAGE_KEYS.CART) || '[]'); }
-      catch { this.cart = []; }
-      return;
-    }
-    try {
-      const restJson = safeStorage.getItem(STORAGE_KEYS.RESTAURANTS);
-      this.restaurants = restJson ? JSON.parse(restJson) : [...INITIAL_RESTAURANTS];
-
-      const prodJson = safeStorage.getItem(STORAGE_KEYS.PRODUCTS);
-      this.products = prodJson ? JSON.parse(prodJson) : [...INITIAL_PRODUCTS];
-
-      const ordJson = safeStorage.getItem(STORAGE_KEYS.ORDERS);
-      this.orders = ordJson ? JSON.parse(ordJson) : [];
-
-      const cartJson = safeStorage.getItem(STORAGE_KEYS.CART);
-      this.cart = cartJson ? JSON.parse(cartJson) : [];
-
-      const authJson = safeStorage.getItem(STORAGE_KEYS.AUTH);
-      this.auth = authJson ? JSON.parse(authJson) : { loggedIn: false, restaurantId: null };
-    } catch (e) {
-      console.error('Erro ao ler estado do storage', e);
-      this.restaurants = [...INITIAL_RESTAURANTS];
-      this.products = [...INITIAL_PRODUCTS];
-      this.orders = [];
-      this.cart = [];
-      this.auth = { loggedIn: false, restaurantId: null };
-    }
+  // Também chamado quando outra aba altera a sacola.
+  loadCart() {
+    try { this.cart = JSON.parse(safeStorage.getItem(CART_KEY) || '[]'); }
+    catch { this.cart = []; }
   }
 
   subscribe(listener) {
@@ -83,20 +53,40 @@ class MultiTenantStore {
     };
   }
 
-  async refresh() {
-    if (!this.remote) return;
+  // `quiet` evita o evento de sincronização quando quem chamou já vai redesenhar a tela (troca de rota).
+  async refresh({ quiet = false } = {}) {
     if (this.refreshing) return this.refreshing;
     this.refreshing = (async () => {
-      const data = await apiRequest('/state');
-      const changed = JSON.stringify([this.restaurants, this.products, this.orders, this.auth]) !== JSON.stringify([data.restaurants, data.products, data.orders, data.auth]);
-      Object.assign(this, data);
+      const slug = this.menuSlug || null;
+      // O estado traz só os dados do dono e do cliente; o cardápio aberto vem do endpoint público do restaurante.
+      const [data, menu] = await Promise.all([
+        apiRequest('/state'),
+        slug ? apiRequest(`/restaurants/${encodeURIComponent(slug)}/menu`).catch(error => { if (error.status === 404) return null; throw error; }) : null
+      ]);
+      const next = { restaurants: [...data.restaurants], products: [...data.products], orders: data.orders, coupons: data.coupons, orderStats: data.orderStats, auth: data.auth };
+      if (menu && !next.restaurants.some(r => r.id === menu.restaurant.id)) {
+        next.restaurants.push(menu.restaurant);
+        next.products.push(...menu.products);
+      }
+      const keys = Object.keys(next);
+      const changed = JSON.stringify(keys.map(key => this[key])) !== JSON.stringify(keys.map(key => next[key]));
+      Object.assign(this, next);
+      this.loadedMenuSlug = slug;
       this.repriceCart();
-      if (changed) {
+      if (changed && !quiet) {
         this.notify();
         window.dispatchEvent(new Event('marmitaflow:sync'));
       }
     })();
     try { await this.refreshing; } finally { this.refreshing = null; }
+  }
+
+  // Chamado pelo roteador: carrega o cardápio público da rota (ou nenhum) antes de desenhar a tela.
+  async useMenu(slug) {
+    this.menuSlug = slug || null;
+    if (this.loadedMenuSlug === this.menuSlug) return;
+    if (this.refreshing) await this.refreshing.catch(() => {});
+    await this.refresh({ quiet: true });
   }
 
   async connect() {
@@ -139,7 +129,7 @@ class MultiTenantStore {
       changed = true;
       return { ...item, unitPrice: cents / 100 };
     });
-    if (changed) safeStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(this.cart));
+    if (changed) safeStorage.setItem(CART_KEY, JSON.stringify(this.cart));
   }
 
   async mutate(path, method, body) {
@@ -152,9 +142,6 @@ class MultiTenantStore {
 
   notify() {
     this.listeners.forEach(listener => listener());
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('marmitaflow_multi_state_change'));
-    }
   }
 
   // --- Helpers de Restaurantes ---
@@ -174,29 +161,27 @@ class MultiTenantStore {
     return this.orders.filter(o => o.restaurantId === restaurantId);
   }
 
+  // Contagem por etapa e faturamento de todo o histórico, agregados pelo servidor para o dono.
+  getOrderStats(restaurantId) {
+    return restaurantId === this.auth.restaurantId && this.orderStats ? this.orderStats : { counts: {}, revenue: 0 };
+  }
+
+  getPerformance(restaurantId, days) {
+    return apiRequest(`/restaurants/${encodeURIComponent(restaurantId)}/performance?days=${days}`);
+  }
+
   // --- Autenticação do Administrador ---
   loginAdmin(email, password) {
-    if (this.remote) return this.mutate('/auth/login', 'POST', { email, password }).then(() => ({ success: true, restaurant: this.getLoggedRestaurant() }));
-    const rest = this.restaurants.find(r => r.adminEmail.toLowerCase() === email.trim().toLowerCase() && r.adminPass === password.trim());
-    if (rest) {
-      this.auth = {
-        loggedIn: true,
-        restaurantId: rest.id,
-        userEmail: rest.adminEmail,
-        ownerName: rest.ownerName
-      };
-      safeStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(this.auth));
-      this.notify();
-      return { success: true, restaurant: rest };
-    }
-    return { success: false, message: 'E-mail ou senha incorretos' };
+    return this.mutate('/auth/login', 'POST', { email, password }).then(() => ({ success: true, restaurant: this.getLoggedRestaurant() }));
+  }
+
+  // As outras sessões do dono são encerradas pelo servidor; esta continua ativa.
+  changePassword(currentPassword, newPassword) {
+    return this.mutate('/auth/password', 'POST', { currentPassword, newPassword });
   }
 
   logoutAdmin() {
-    if (this.remote) return this.mutate('/auth/logout', 'POST', {});
-    this.auth = { loggedIn: false, restaurantId: null };
-    safeStorage.removeItem(STORAGE_KEYS.AUTH);
-    this.notify();
+    return this.mutate('/auth/logout', 'POST', {});
   }
 
   getLoggedRestaurant() {
@@ -206,125 +191,48 @@ class MultiTenantStore {
 
   // --- Criar Novo Restaurante Independente ---
   createRestaurant(data) {
-    if (this.remote) return this.mutate('/restaurants', 'POST', data).then(result => result.restaurant);
-    const email = data.adminEmail.toLowerCase().trim();
-    if (this.restaurants.some(restaurant => restaurant.adminEmail === email)) {
-      throw new Error('Este e-mail já está cadastrado. Entre na sua conta ou use outro e-mail.');
-    }
-    const slug = data.name.toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '') + '-' + Math.floor(Math.random() * 1000);
-
-    const newRestaurant = {
-      id: 'rest-' + Date.now(),
-      slug: slug,
-      name: data.name,
-      tagline: data.tagline || 'Cardápio digital conectado e sem rasuras',
-      description: data.description || 'Comida caseira preparada com carinho e agilidade.',
-      primaryColor: data.primaryColor || '#FF6B00',
-      secondaryColor: data.secondaryColor || '#10B981',
-      logoUrl: data.logoUrl || '/assets/mascote_flow.jpg',
-      bannerUrl: data.bannerUrl || '/assets/feijoada_flow.jpg',
-      pixKey: data.pixKey || 'pix@restaurante.com.br',
-      pixKeyType: data.pixKeyType || 'Chave Aleatória',
-      phone: data.phone || '(11) 99999-8888',
-      address: data.address || 'São Paulo - SP',
-      deliveryFee: Number.isFinite(Number(data.deliveryFee)) ? Math.max(0, Number(data.deliveryFee)) : 3.00,
-      deliveryTime: data.deliveryTime || '30-45 min',
-      rating: '5.0 (Novo)',
-      isOpen: true,
-      adminEmail: data.adminEmail.toLowerCase().trim(),
-      adminPass: data.adminPass.trim(),
-      ownerName: data.ownerName || 'Proprietário'
-    };
-
-    this.restaurants.push(newRestaurant);
-    safeStorage.setItem(STORAGE_KEYS.RESTAURANTS, JSON.stringify(this.restaurants));
-
-    // Adiciona pratos iniciais de demonstração para o novo restaurante
-    const initialDishes = [
-      {
-        id: 'prod-' + Date.now() + '-1',
-        restaurantId: newRestaurant.id,
-        name: 'Prato Especial do Chefe',
-        category: 'Marmitas Tradicionais',
-        price: 28.00,
-        description: 'Deliciosa refeição com arroz, feijão caseiro, proteína do dia e acompanhamentos frescos.',
-        image: '/assets/feijoada_flow.jpg',
-        badge: 'Destaque da Casa ⭐',
-        isCustomizable: true,
-        available: true
-      },
-      {
-        id: 'prod-' + Date.now() + '-2',
-        restaurantId: newRestaurant.id,
-        name: 'Suco Natural da Fruta 500ml',
-        category: 'Bebidas',
-        price: 7.50,
-        description: 'Feito na hora, gelado e refrescante.',
-        image: '/assets/suco_laranja.jpg',
-        badge: 'Natural 🍊',
-        isCustomizable: false,
-        available: true
-      }
-    ];
-
-    this.products.push(...initialDishes);
-    safeStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(this.products));
-
-    // Faz login automático no restaurante recém-criado
-    this.loginAdmin(newRestaurant.adminEmail, newRestaurant.adminPass);
-    this.notify();
-    return newRestaurant;
+    return this.mutate('/restaurants', 'POST', data).then(result => result.restaurant);
   }
 
   // --- Atualizar Restaurante ---
   updateRestaurant(restaurantId, updates) {
-    if (this.remote) return this.mutate(`/restaurants/${encodeURIComponent(restaurantId)}`, 'PATCH', updates);
-    this.restaurants = this.restaurants.map(r => r.id === restaurantId ? { ...r, ...updates } : r);
-    safeStorage.setItem(STORAGE_KEYS.RESTAURANTS, JSON.stringify(this.restaurants));
-    this.notify();
+    return this.mutate(`/restaurants/${encodeURIComponent(restaurantId)}`, 'PATCH', updates);
   }
 
   // --- Gestão de Pratos (CRUD do Dono) ---
   addProduct(productData) {
-    if (this.remote) return this.mutate('/products', 'POST', productData).then(result => result.product);
-    const newProd = {
-      ...productData,
-      id: 'prod-' + Date.now(),
-      available: productData.available ?? true
-    };
-    this.products.push(newProd);
-    safeStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(this.products));
-    this.notify();
-    return newProd;
+    return this.mutate('/products', 'POST', productData).then(result => result.product);
   }
 
   updateProduct(productId, updates) {
-    if (this.remote) return this.mutate(`/products/${encodeURIComponent(productId)}`, 'PATCH', updates);
-    this.products = this.products.map(p => p.id === productId ? { ...p, ...updates } : p);
-    safeStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(this.products));
-    this.notify();
+    return this.mutate(`/products/${encodeURIComponent(productId)}`, 'PATCH', updates);
   }
 
   deleteProduct(productId) {
-    if (this.remote) return this.mutate(`/products/${encodeURIComponent(productId)}`, 'DELETE');
-    this.products = this.products.filter(p => p.id !== productId);
-    safeStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(this.products));
-    this.notify();
+    return this.mutate(`/products/${encodeURIComponent(productId)}`, 'DELETE');
+  }
+
+  // --- Cupons (só existem no servidor; a sacola consulta, o dono gerencia os do próprio restaurante) ---
+  checkCoupon(restaurantId, code) {
+    return apiRequest(`/coupons/check?restaurantId=${encodeURIComponent(restaurantId)}&code=${encodeURIComponent(code)}`);
+  }
+
+  createCoupon(restaurantId, code, percent) {
+    return this.mutate('/coupons', 'POST', { restaurantId, code, percent }).then(result => result.coupon);
+  }
+
+  setCouponActive(couponId, active) {
+    return this.mutate(`/coupons/${encodeURIComponent(couponId)}`, 'PATCH', { active });
+  }
+
+  deleteCoupon(couponId) {
+    return this.mutate(`/coupons/${encodeURIComponent(couponId)}`, 'DELETE');
   }
 
   toggleStock(productId) {
-    if (this.remote) {
-      const product = this.products.find(p => p.id === productId);
-      if (!product) return Promise.reject(new Error('Prato não encontrado.'));
-      return this.updateProduct(productId, { available: !product.available });
-    }
-    this.products = this.products.map(p => p.id === productId ? { ...p, available: !p.available } : p);
-    safeStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(this.products));
-    this.notify();
+    const product = this.products.find(p => p.id === productId);
+    if (!product) return Promise.reject(new Error('Prato não encontrado.'));
+    return this.updateProduct(productId, { available: !product.available });
   }
 
   // --- Carrinho do Cliente (Isolado por Restaurante) ---
@@ -339,13 +247,13 @@ class MultiTenantStore {
       cartItemId: 'citem-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6)
     };
     this.cart.push(cartItem);
-    safeStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(this.cart));
+    safeStorage.setItem(CART_KEY, JSON.stringify(this.cart));
     this.notify();
   }
 
   removeFromCart(cartItemId) {
     this.cart = this.cart.filter(c => c.cartItemId !== cartItemId);
-    safeStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(this.cart));
+    safeStorage.setItem(CART_KEY, JSON.stringify(this.cart));
     this.notify();
   }
 
@@ -357,13 +265,13 @@ class MultiTenantStore {
       }
       return c;
     }).filter(Boolean);
-    safeStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(this.cart));
+    safeStorage.setItem(CART_KEY, JSON.stringify(this.cart));
     this.notify();
   }
 
   clearCart() {
     this.cart = [];
-    safeStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(this.cart));
+    safeStorage.setItem(CART_KEY, JSON.stringify(this.cart));
     this.notify();
   }
 
@@ -405,87 +313,20 @@ class MultiTenantStore {
     return !!order?.items?.length && order.items.every((_, index) => order.checklist?.[index] === true);
   }
 
-  createOrder(orderData) {
-    if (this.remote) return this.createRemoteOrder(orderData);
-    this.validateOrderItems(orderData.restaurantId, orderData.items);
-    const restOrders = this.getOrdersByRestaurant(orderData.restaurantId);
-    const nextNum = 100 + restOrders.length + 1;
-
-    const newOrder = {
-      id: 'ord-' + Date.now(),
-      orderNumber: nextNum,
-      restaurantId: orderData.restaurantId,
-      customerName: orderData.customerName || 'Cliente Anônimo',
-      customerPhone: orderData.customerPhone || '',
-      address: orderData.address || 'Retirada no Balcão',
-      status: 'recebido', // 'recebido' -> 'preparo' -> 'pronto' -> 'entregue'
-      createdAt: new Date().toISOString(),
-      paymentMethod: orderData.paymentMethod || 'Pix',
-      paymentStatus: 'Aprovado',
-      subtotal: orderData.subtotal,
-      deliveryFee: orderData.deliveryFee,
-      total: orderData.total,
-      items: orderData.items,
-      checklist: {}
-    };
-
-    this.orders.unshift(newOrder);
-    safeStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(this.orders));
-    this.clearCart();
-    this.notify();
-    return newOrder;
+  updateOrderStatus(orderId, status) {
+    return this.mutate(`/orders/${encodeURIComponent(orderId)}/status`, 'PATCH', { status });
   }
 
-  updateOrderStatus(orderId, status) {
-    if (this.remote) return this.mutate(`/orders/${encodeURIComponent(orderId)}/status`, 'PATCH', { status });
-    const order = this.orders.find(o => o.id === orderId);
-    if (!order) throw new Error('Pedido não encontrado.');
-    const nextStatus = { recebido: 'preparo', preparo: 'pronto', pronto: 'entregue' };
-    if (nextStatus[order.status] !== status) throw new Error('Avance o pedido uma etapa por vez.');
-    if (status === 'entregue' && !this.isOrderChecklistComplete(order)) {
-      throw new Error('Confira todos os itens antes de despachar o pedido.');
-    }
-    this.orders = this.orders.map(o => o.id === orderId ? { ...o, status } : o);
-    safeStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(this.orders));
-    this.notify();
+  cancelOrder(orderId) {
+    return this.updateOrderStatus(orderId, 'cancelado');
   }
 
   toggleOrderChecklist(orderId, itemIdx) {
-    if (this.remote) {
-      const order = this.orders.find(o => o.id === orderId);
-      return this.mutate(`/orders/${encodeURIComponent(orderId)}/checklist`, 'PATCH', { itemIdx, checked: !order?.checklist?.[itemIdx] });
-    }
-    this.orders = this.orders.map(o => {
-      if (o.id === orderId) {
-        if (o.status === 'entregue' || !Number.isInteger(itemIdx) || !o.items[itemIdx]) return o;
-        const cur = o.checklist || {};
-        return {
-          ...o,
-          checklist: { ...cur, [itemIdx]: !cur[itemIdx] }
-        };
-      }
-      return o;
-    });
-    safeStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(this.orders));
-    this.notify();
+    const order = this.orders.find(o => o.id === orderId);
+    return this.mutate(`/orders/${encodeURIComponent(orderId)}/checklist`, 'PATCH', { itemIdx, checked: !order?.checklist?.[itemIdx] });
   }
 
-  resetAllToDefaults() {
-    if (this.remote) throw new Error('O banco compartilhado não pode ser apagado pelo navegador.');
-    safeStorage.removeItem(STORAGE_KEYS.RESTAURANTS);
-    safeStorage.removeItem(STORAGE_KEYS.PRODUCTS);
-    safeStorage.removeItem(STORAGE_KEYS.ORDERS);
-    safeStorage.removeItem(STORAGE_KEYS.CART);
-    safeStorage.removeItem(STORAGE_KEYS.AUTH);
-    this.restaurants = [...INITIAL_RESTAURANTS];
-    this.products = [...INITIAL_PRODUCTS];
-    this.orders = [];
-    this.cart = [];
-    this.auth = { loggedIn: false, restaurantId: null };
-    this.notify();
-  }
-
-  async createRemoteOrder(orderData) {
+  async createOrder(orderData) {
     const fingerprint = JSON.stringify(orderData);
     if (this.orderPending) throw new Error('Seu pedido já está sendo enviado. Aguarde.');
     let attempt;

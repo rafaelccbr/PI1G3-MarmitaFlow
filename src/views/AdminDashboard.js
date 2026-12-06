@@ -1,9 +1,12 @@
 // MarmitaFlow - Painel Administrativo Protegido do Proprietário
 import { store } from '../store.js';
-import QRCode from 'qrcode';
-import { applyRestaurantTheme, restaurantMenuUrl, escapeHTML, asyncAction } from '../ui.js';
+import { COUPON_PERCENT_MAX } from '../coupons.js';
+import { applyRestaurantTheme, restaurantMenuUrl, escapeHTML, asyncAction, drawQrCode, imageAttrs, showToast } from '../ui.js';
 import { productOptionsEditor, attachProductOptionsEditor, readProductOptions } from './ProductOptionsEditor.js';
 import { performancePanel, updatePerformance } from './AdminPerformance.js';
+import { menuIcon } from '../menu-icons.js';
+import { BRAND_PRESETS as PRESET_COLORS } from '../design/tema.js';
+import { notifyRender } from '../render-hooks.js';
 import '../admin-tools.css';
 
 let activeAdminTab = 'branding';
@@ -11,17 +14,13 @@ let performancePeriod = 30;
 let editingProductId = null;
 let isProductModalOpen = false;
 
-const PRESET_COLORS = [
-  { name: 'Laranja MarmitaFlow', hex: '#FF6B00' },
-  { name: 'Vermelho Brasa', hex: '#DC2626' },
-  { name: 'Verde Salada & Saúde', hex: '#059669' },
-  { name: 'Azul Bistrô Marinho', hex: '#0284C7' },
-  { name: 'Roxo Açaí & Poke', hex: '#7C3AED' },
-  { name: 'Amarelo Ouro', hex: '#D97706' },
-  { name: 'Dark Sofisticado', hex: '#0F172A' }
-];
 
-export function renderAdminDashboard(container, navigateTo) {
+export function renderAdminDashboard(...args) {
+  paintAdminDashboard(...args);
+  notifyRender();
+}
+
+function paintAdminDashboard(container, navigateTo) {
   // Guarda de Rota: se não estiver autenticado, vai para a tela de login
   if (!store.auth.loggedIn || !store.auth.restaurantId) {
     navigateTo('admin-login');
@@ -37,8 +36,10 @@ export function renderAdminDashboard(container, navigateTo) {
   const products = store.getProductsByRestaurant(restaurant.id);
   applyRestaurantTheme(container, restaurant);
   const publicUrl = restaurantMenuUrl(restaurant.slug);
-  const orders = store.getOrdersByRestaurant(restaurant.id);
-  const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  // Pedidos cancelados ficam fora da contagem e do faturamento (o servidor já soma o histórico inteiro).
+  const { counts, revenue: totalRevenue } = store.getOrderStats(restaurant.id);
+  const activeOrders = ['recebido', 'preparo', 'pronto'].reduce((sum, status) => sum + (counts[status] || 0), 0);
+  const orderCount = activeOrders + (counts.entregue || 0);
 
   container.innerHTML = `
     <div class="admin-dashboard-wrapper">
@@ -46,26 +47,26 @@ export function renderAdminDashboard(container, navigateTo) {
       <!-- CABEÇALHO DO PAINEL PROTEGIDO -->
       <div class="admin-topbar">
         <div class="admin-topbar-brand">
-          <img src="${escapeHTML(restaurant.logoUrl)}" alt="${escapeHTML(restaurant.name)}" class="admin-topbar-logo" />
+          <img ${imageAttrs(restaurant.logoUrl, { alt: restaurant.name, width: 56, eager: true, className: 'admin-topbar-logo' })} />
           <div>
             <div class="admin-topbar-title">
               <h1>${escapeHTML(restaurant.name)}</h1>
-              <span class="admin-badge-protected">🔒 Painel do Proprietário</span>
+              <span class="admin-badge-protected">Painel do Proprietário</span>
             </div>
             <p class="admin-topbar-user">
-              Administrador: <strong>${store.auth.ownerName || 'Dono'}</strong> (${store.auth.userEmail})
+              Administrador: <strong>${escapeHTML(store.auth.ownerName || 'Dono')}</strong> (${escapeHTML(store.auth.userEmail)})
             </p>
-            <p class="admin-topbar-user">${orders.filter(order => order.status !== 'entregue').length} pedidos em andamento · ${products.filter(product => !product.available).length} itens esgotados</p>
+            <p class="admin-topbar-user">${activeOrders} pedidos em andamento · ${products.filter(product => !product.available).length} itens esgotados</p>
           </div>
         </div>
 
         <div class="admin-topbar-actions">
           <a class="btn-primary" id="btn-admin-view-menu" href="${escapeHTML(publicUrl)}" target="_blank" rel="noopener">Ver página do restaurante ↗</a>
           <button class="btn-secondary" id="btn-admin-view-kds">
-            👨‍🍳 Abrir Cozinha (KDS)
+            Abrir Cozinha (KDS)
           </button>
-          <button class="btn-secondary" id="btn-admin-logout" style="color: var(--color-danger); border-color: var(--color-danger);">
-            🚪 Sair
+          <button class="btn-secondary ad-s1" id="btn-admin-logout" >
+            Sair
           </button>
         </div>
       </div>
@@ -86,15 +87,15 @@ export function renderAdminDashboard(container, navigateTo) {
       <!-- MÉTRICAS DO RESTAURANTE -->
       <div class="admin-metrics-grid" ${activeAdminTab === 'performance' ? 'hidden' : ''}>
         <div class="metric-card">
-          <div class="metric-icon" style="background: rgba(255, 107, 0, 0.1); color: var(--color-primary);">📋</div>
+          <div class="metric-icon metric-icon-primary">${menuIcon('list')}</div>
           <div>
-            <div class="metric-val">${orders.length}</div>
+            <div class="metric-val">${orderCount}</div>
             <div class="metric-label">Pedidos Recebidos</div>
           </div>
         </div>
 
         <div class="metric-card">
-          <div class="metric-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--color-secondary);">💰</div>
+          <div class="metric-icon metric-icon-secondary">${menuIcon('coin')}</div>
           <div>
             <div class="metric-val">R$ ${totalRevenue.toFixed(2).replace('.', ',')}</div>
             <div class="metric-label">Faturamento Total</div>
@@ -102,7 +103,7 @@ export function renderAdminDashboard(container, navigateTo) {
         </div>
 
         <div class="metric-card">
-          <div class="metric-icon" style="background: rgba(59, 130, 246, 0.1); color: #3B82F6;">🍱</div>
+          <div class="metric-icon metric-icon-info">${menuIcon('bag')}</div>
           <div>
             <div class="metric-val">${products.length}</div>
             <div class="metric-label">Pratos no Cardápio</div>
@@ -110,11 +111,11 @@ export function renderAdminDashboard(container, navigateTo) {
         </div>
 
         <div class="metric-card">
-          <div class="metric-icon" style="background: ${restaurant.isOpen ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; color: ${restaurant.isOpen ? 'var(--color-secondary)' : 'var(--color-danger)'};">
-            ${restaurant.isOpen ? '🟢' : '🔴'}
+          <div class="metric-icon ${restaurant.isOpen ? 'metric-icon-secondary' : 'metric-icon-danger'}">
+            ${menuIcon(restaurant.isOpen ? 'check' : 'clock')}
           </div>
           <div>
-            <div class="metric-val" style="font-size: 1.2rem;">${restaurant.isOpen ? 'Aberto' : 'Fechado'}</div>
+            <div class="metric-val ad-s2" >${restaurant.isOpen ? 'Aberto' : 'Fechado'}</div>
             <div class="metric-label">Status da Loja</div>
           </div>
         </div>
@@ -126,16 +127,16 @@ export function renderAdminDashboard(container, navigateTo) {
           Desempenho
         </button>
         <button class="owner-tab-item ${activeAdminTab === 'branding' ? 'active' : ''}" data-tab="branding">
-          🎨 Minha Marca & Configurações
+          Minha Marca & Configurações
         </button>
         <button class="owner-tab-item ${activeAdminTab === 'menu' ? 'active' : ''}" data-tab="menu">
-          🍱 Gerenciar Cardápio (${products.length})
+          Gerenciar Cardápio (${products.length})
         </button>
         <button class="owner-tab-item ${activeAdminTab === 'stock' ? 'active' : ''}" data-tab="stock">
-          📦 Estoque em Tempo Real
+          Estoque em Tempo Real
         </button>
         <button class="owner-tab-item ${activeAdminTab === 'qrcode' ? 'active' : ''}" data-tab="qrcode">
-          🖨️ Display de Mesa & QR Code
+          Display de Mesa & QR Code
         </button>
       </div>
 
@@ -143,10 +144,10 @@ export function renderAdminDashboard(container, navigateTo) {
       ${activeAdminTab === 'performance' ? performancePanel(performancePeriod) : ''}
       ${activeAdminTab === 'branding' ? `
         <div class="owner-card-panel">
-          <h3 style="font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 6px;">
+          <h3 class="ad-s3">
             Personalize a Identidade de ${escapeHTML(restaurant.name)}
           </h3>
-          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+          <p class="ad-s4">
             As alterações feitas aqui atualizam imediatamente o cardápio público dos seus clientes.
           </p>
 
@@ -164,7 +165,7 @@ export function renderAdminDashboard(container, navigateTo) {
             </div>
 
             <!-- Cores -->
-            <div class="form-group" style="margin-bottom: 24px;">
+            <div class="form-group ad-s5" >
               <label class="form-label">Cor Principal da Marca (Muda o tema do seu cardápio)</label>
               <div class="color-picker-grid">
                 ${PRESET_COLORS.map(c => `
@@ -179,7 +180,7 @@ export function renderAdminDashboard(container, navigateTo) {
                 
                 <label class="custom-color-button" title="Clique para escolher qualquer cor">
                   <input type="color" id="dash-custom-color" value="${restaurant.primaryColor}" />
-                  <span>🎨 Outra cor</span>
+                  <span>Outra cor</span>
                 </label>
               </div>
             </div>
@@ -220,42 +221,125 @@ export function renderAdminDashboard(container, navigateTo) {
               </div>
             </div>
 
-            <div class="form-group" style="margin-bottom: 24px;">
+            <div class="form-group ad-s5" >
               <label class="form-label">Endereço Completo</label>
               <input type="text" id="dash-address-input" class="form-input" value="${escapeHTML(restaurant.address)}" />
             </div>
 
-            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">
+            <div class="ad-s6">
               <label class="toggle-switch">
                 <input type="checkbox" id="dash-isopen-input" ${restaurant.isOpen ? 'checked' : ''} />
                 <span class="toggle-slider"></span>
               </label>
-              <span style="font-weight: 700; font-size: 0.95rem;">
+              <span class="ad-s7">
                 Restaurante Aberto para Receber Pedidos Agora
               </span>
             </div>
 
-            <button type="submit" class="btn-primary" style="padding: 12px 30px;">
+            <button type="submit" class="btn-primary ad-s8" >
               Salvar Alterações do Restaurante
             </button>
           </form>
+        </div>
+
+        <div class="owner-card-panel">
+          <h3 class="ad-s3">Cupons de Desconto</h3>
+          <p class="ad-s4">
+            Valem só no cardápio de ${escapeHTML(restaurant.name)}. O desconto é aplicado sobre o subtotal, sem a taxa de entrega.
+          </p>
+
+          <form id="admin-coupon-form">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="dash-coupon-code">Código</label>
+                <input type="text" id="dash-coupon-code" class="form-input ad-s9" placeholder="Ex: BEMVINDO15" maxlength="20" pattern="[A-Za-z0-9]{3,20}" title="De 3 a 20 letras ou números, sem espaços."  required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="dash-coupon-percent">Desconto (%)</label>
+                <input type="number" id="dash-coupon-percent" class="form-input" min="1" max="${COUPON_PERCENT_MAX}" step="1" placeholder="10" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary ad-s10" >Criar Cupom</button>
+          </form>
+
+          ${store.coupons.length ? `
+            <div class="ad-s11">
+              <table class="products-admin-table">
+                <thead>
+                  <tr><th>Código</th><th>Desconto</th><th>Status</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                  ${store.coupons.map(coupon => `
+                    <tr>
+                      <td class="ad-s12">${escapeHTML(coupon.code)}</td>
+                      <td class="ad-s13">${coupon.percent}%</td>
+                      <td class="ad-s14">
+                        <span class="status-chip ${coupon.active ? 'is-positive' : 'is-neutral'}">
+                          ${coupon.active ? 'Ativo' : 'Pausado'}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="ad-s15">
+                          <button class="btn-secondary btn-dash-toggle-coupon ad-s16" data-id="${escapeHTML(coupon.id)}" data-active="${coupon.active}" >
+                            ${coupon.active ? 'Pausar' : 'Ativar'}
+                          </button>
+                          <button class="btn-secondary btn-dash-delete-coupon ad-s17" data-id="${escapeHTML(coupon.id)}" >
+                            Excluir
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="ad-s18">Nenhum cupom cadastrado.</p>`}
+        </div>
+
+        <div class="owner-card-panel">
+          <h3 class="ad-s3">Senha de Acesso</h3>
+          <p class="ad-s4">
+            ${store.auth.isDemo
+              ? 'Esta é uma conta de demonstração com senha pública, por isso a senha não pode ser alterada. Crie seu restaurante para ter uma senha própria.'
+              : 'Ao trocar a senha, os outros aparelhos conectados a esta conta saem automaticamente.'}
+          </p>
+          ${store.auth.isDemo ? '' : `
+            <form id="admin-password-form">
+              <input type="email" autocomplete="username" value="${escapeHTML(store.auth.userEmail)}" hidden />
+              <div class="form-group">
+                <label class="form-label" for="dash-current-password">Senha atual</label>
+                <input type="password" id="dash-current-password" class="form-input" autocomplete="current-password" maxlength="200" required />
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="dash-new-password">Nova senha</label>
+                  <input type="password" id="dash-new-password" class="form-input" autocomplete="new-password" minlength="6" maxlength="200" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="dash-confirm-password">Confirme a nova senha</label>
+                  <input type="password" id="dash-confirm-password" class="form-input" autocomplete="new-password" minlength="6" maxlength="200" required />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary ad-s8" >Alterar Senha</button>
+            </form>
+          `}
         </div>
       ` : ''}
 
       <!-- ABA 2: GESTÃO DO CARDÁPIO -->
       ${activeAdminTab === 'menu' ? `
         <div class="owner-card-panel">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+          <div class="ad-s19">
             <div>
-              <h3 style="font-family: var(--font-heading); font-size: 1.3rem;">Pratos do Seu Cardápio</h3>
-              <p style="font-size: 0.88rem; color: var(--text-muted);">Itens exibidos publicamente para seus clientes.</p>
+              <h3 class="ad-s20">Pratos do Seu Cardápio</h3>
+              <p class="ad-s18">Itens exibidos publicamente para seus clientes.</p>
             </div>
             <button class="btn-primary" id="btn-admin-add-product">
               + Novo Prato / Marmita
             </button>
           </div>
 
-          <div style="overflow-x: auto;">
+          <div class="ad-s11">
             <table class="products-admin-table">
               <thead>
                 <tr>
@@ -272,37 +356,37 @@ export function renderAdminDashboard(container, navigateTo) {
                   <tr>
                     <td>
                       <div class="table-product-cell">
-                        <img src="${escapeHTML(prod.image || '/assets/feijoada_flow.jpg')}" alt="${escapeHTML(prod.name)}" class="table-product-thumb" />
+                        <img ${imageAttrs(prod.image || '/assets/feijoada_flow.jpg', { alt: prod.name, width: 48, className: 'table-product-thumb' })} />
                         <div>
-                          <div style="font-weight: 700; color: var(--text-main);">${escapeHTML(prod.name)}</div>
-                          ${prod.badge ? `<span style="font-size: 0.72rem; color: var(--color-primary); font-weight: 700;">${escapeHTML(prod.badge)}</span>` : ''}
+                          <div class="ad-s12">${escapeHTML(prod.name)}</div>
+                          ${prod.badge ? `<span class="ad-s21">${escapeHTML(prod.badge)}</span>` : ''}
                         </div>
                       </div>
                     </td>
                     <td>
-                      <span style="background: var(--bg-subtle); padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 600;">
+                      <span class="ad-s22">
                         ${escapeHTML(prod.category)}
                       </span>
                     </td>
-                    <td style="font-weight: 800; color: var(--color-primary);">
+                    <td class="ad-s13">
                       R$ ${prod.price.toFixed(2).replace('.', ',')}
                     </td>
                     <td>
-                      <span style="font-size: 0.8rem; color: var(--text-muted);">
+                      <span class="ad-s23">
                         ${prod.optionGroups ? 'Personalizável' : prod.isCustomizable ? 'Montável' : 'Item direto'}
                       </span>
                     </td>
                     <td>
-                      <span style="font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-full); background: ${prod.available ? 'var(--color-secondary-light)' : 'var(--color-danger-light)'}; color: ${prod.available ? 'var(--color-secondary-hover)' : 'var(--color-danger)'};">
+                      <span class="status-chip ${prod.available ? 'is-positive' : 'is-negative'}">
                         ${prod.available ? 'Disponível' : 'Esgotado'}
                       </span>
                     </td>
                     <td>
-                      <div style="display: flex; gap: 8px;">
-                        <button class="btn-secondary btn-dash-edit-prod" data-id="${prod.id}" style="padding: 6px 12px; font-size: 0.8rem;">
+                      <div class="ad-s15">
+                        <button class="btn-secondary btn-dash-edit-prod ad-s16" data-id="${prod.id}" >
                           Editar
                         </button>
-                        <button class="btn-secondary btn-dash-delete-prod" data-id="${prod.id}" style="padding: 6px 10px; color: var(--color-danger); border-color: var(--color-danger); font-size: 0.8rem;">
+                        <button class="btn-secondary btn-dash-delete-prod ad-s17" data-id="${prod.id}" >
                           Excluir
                         </button>
                       </div>
@@ -318,22 +402,22 @@ export function renderAdminDashboard(container, navigateTo) {
       <!-- ABA 3: CONTROLE DE ESTOQUE EM TEMPO REAL -->
       ${activeAdminTab === 'stock' ? `
         <div class="owner-card-panel">
-          <div style="margin-bottom: 24px;">
-            <h3 style="font-family: var(--font-heading); font-size: 1.3rem;">Estoque ao Vivo da Cozinha</h3>
-            <p style="font-size: 0.88rem; color: var(--text-muted);">
+          <div class="ad-s5">
+            <h3 class="ad-s20">Estoque ao Vivo da Cozinha</h3>
+            <p class="ad-s18">
               Acabou algum item na cozinha? Desative com 1 clique aqui. O cardápio dos seus clientes bloqueia imediatamente e sugere alternativas!
             </p>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;">
+          <div class="ad-s24">
             ${products.map(prod => `
-              <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                  <img src="${escapeHTML(prod.image || '/assets/feijoada_flow.jpg')}" alt="${escapeHTML(prod.name)}" style="width: 44px; height: 44px; border-radius: var(--radius-sm); object-fit: cover;" />
+              <div class="ad-s25">
+                <div class="ad-s26">
+                  <img ${imageAttrs(prod.image || '/assets/feijoada_flow.jpg', { alt: prod.name, width: 44 })} class="ad-s27" />
                   <div>
-                    <div style="font-weight: 700; font-size: 0.92rem;">${escapeHTML(prod.name)}</div>
-                    <div style="font-size: 0.78rem; color: ${prod.available ? 'var(--color-secondary-hover)' : 'var(--color-danger)'}; font-weight: 700;">
-                      ${prod.available ? '🟢 Em Estoque' : '🔴 Esgotado na Cozinha'}
+                    <div class="ad-s28">${escapeHTML(prod.name)}</div>
+                    <div class="stock-state ${prod.available ? 'is-positive' : 'is-negative'}">
+                      ${prod.available ? 'Em estoque' : 'Esgotado na cozinha'}
                     </div>
                   </div>
                 </div>
@@ -351,42 +435,42 @@ export function renderAdminDashboard(container, navigateTo) {
       <!-- ABA 4: QR CODE & DISPLAY DE MESA -->
       ${activeAdminTab === 'qrcode' ? `
         <div class="owner-card-panel">
-          <div style="text-align: center; max-width: 600px; margin: 0 auto 32px;">
-            <h3 style="font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: 8px;">
+          <div class="ad-s29">
+            <h3 class="ad-s30">
               Display de Mesa para ${escapeHTML(restaurant.name)}
             </h3>
-            <p style="font-size: 0.9rem; color: var(--text-muted);">
+            <p class="ad-s31">
               Imprima este totem e cole nas mesas do seu salão ou no balcão para os clientes acessarem seu cardápio direto pelo celular!
             </p>
           </div>
 
           <div class="table-tent-preview-card" id="admin-table-tent">
             <div class="table-tent-brand">
-              <img src="${escapeHTML(restaurant.logoUrl)}" alt="Logo" />
+              <img ${imageAttrs(restaurant.logoUrl, { alt: 'Logo', width: 72 })} />
               <div class="table-tent-title">${escapeHTML(restaurant.name)}</div>
-              <div style="font-size: 0.85rem; color: var(--text-muted);">${escapeHTML(restaurant.tagline)}</div>
+              <div class="ad-s32">${escapeHTML(restaurant.tagline)}</div>
             </div>
 
             <div class="table-tent-instruction" style="color: ${restaurant.primaryColor};">
-              📱 Aponte a câmera e peça agora!
+              Aponte a câmera e peça agora!
             </div>
 
-            <canvas id="dash-qr-canvas" style="width: 220px; height: 220px; margin: 0 auto 16px; background: #fff; padding: 12px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.06);"></canvas>
+            <canvas id="dash-qr-canvas" class="ad-s33"></canvas>
 
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">
+            <div class="ad-s34">
               Mesa 01 • Cardápio Digital Oficial
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+            <div class="ad-s35">
               Powered by MarmitaFlow Platform
             </div>
           </div>
 
-          <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+          <div class="ad-s36">
             <button class="btn-primary" id="btn-dash-print-tent">
-              🖨️ Imprimir Display de Mesa
+              Imprimir Display de Mesa
             </button>
             <button class="btn-secondary" id="btn-dash-copy-link">
-              📋 Copiar Link do Cardápio
+              Copiar Link do Cardápio
             </button>
           </div>
         </div>
@@ -416,12 +500,12 @@ function renderProductModalHtml(editId, restaurant) {
 
         <form id="dash-product-form">
           <div class="modal-scroll-body">
-            <div class="form-group" style="margin-bottom: 14px;">
+            <div class="form-group ad-s37" >
               <label class="form-label">Nome do Prato</label>
               <input type="text" id="m-prod-name" class="form-input" value="${escapeHTML(prod?.name || '')}" placeholder="Ex: Marmita de Costela com Mandioca" required />
             </div>
 
-            <div class="form-grid-2" style="margin-bottom: 14px;">
+            <div class="form-grid-2 ad-s37" >
               <div class="form-group">
                 <label class="form-label">Categoria</label>
                 <input id="m-prod-category" class="form-input" list="m-prod-categories" maxlength="200" placeholder="Digite ou escolha uma categoria" value="${escapeHTML(prod?.category || '')}" required>
@@ -436,28 +520,28 @@ function renderProductModalHtml(editId, restaurant) {
               </div>
             </div>
 
-            <div class="form-group" style="margin-bottom: 14px;">
+            <div class="form-group ad-s37" >
               <label class="form-label">Descrição Apetite</label>
-              <textarea id="m-prod-desc" class="form-textarea" style="height: 70px; resize: none;" placeholder="Descreva os ingredientes saborosos deste prato...">${escapeHTML(prod?.description || '')}</textarea>
+              <textarea id="m-prod-desc" class="form-textarea ad-s38"  placeholder="Descreva os ingredientes saborosos deste prato...">${escapeHTML(prod?.description || '')}</textarea>
             </div>
 
-            <div class="form-group" style="margin-bottom: 14px;">
+            <div class="form-group ad-s37" >
               <label class="form-label">Foto do Prato</label>
               <input type="text" id="m-prod-image" class="form-input" value="${escapeHTML(prod?.image || '/assets/feijoada_flow.jpg')}" />
-              <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/feijoada_flow.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Feijoada</span>
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/frango_grelhado.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Frango</span>
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/salmao_orange.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Salmão</span>
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/marmita_custom.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Marmita</span>
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/suco_laranja.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Suco</span>
-                <span class="btn-secondary btn-quick-photo" data-url="/assets/brownie.jpg" style="padding: 2px 8px; font-size: 0.72rem; cursor: pointer;">Brownie</span>
+              <div class="ad-s39">
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/feijoada_flow.jpg" >Feijoada</span>
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/frango_grelhado.jpg" >Frango</span>
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/salmao_orange.jpg" >Salmão</span>
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/marmita_custom.jpg" >Marmita</span>
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/suco_laranja.jpg" >Suco</span>
+                <span class="btn-secondary btn-quick-photo ad-s40" data-url="/assets/brownie.jpg" >Brownie</span>
               </div>
             </div>
 
-            <div class="form-grid-2" style="margin-bottom: 14px;">
+            <div class="form-grid-2 ad-s37" >
               <div class="form-group">
                 <label class="form-label">Badge de Destaque</label>
-                <input type="text" id="m-prod-badge" class="form-input" value="${escapeHTML(prod?.badge || '')}" placeholder="Ex: Mais Vendido 🔥, Fit 🥗" />
+                <input type="text" id="m-prod-badge" class="form-input" value="${escapeHTML(prod?.badge || '')}" placeholder="Ex: Mais Vendido , Fit" />
               </div>
 
               <div class="form-group">
@@ -504,12 +588,12 @@ function attachAdminEvents(container, restaurant, navigateTo) {
   const copyPublicLink = async () => {
     try {
       await navigator.clipboard.writeText(restaurantMenuUrl(restaurant.slug));
-      showDashToast('Link do cardápio copiado!');
+      showToast('Link do cardápio copiado!');
     } catch {
       const input = container.querySelector('#restaurant-public-link');
       input.focus();
       input.select();
-      showDashToast('Selecione e copie o link no campo do cardápio.');
+      showToast('Selecione e copie o link no campo do cardápio.');
     }
   };
   container.querySelector('#btn-copy-public-menu')?.addEventListener('click', copyPublicLink);
@@ -565,9 +649,54 @@ function attachAdminEvents(container, restaurant, navigateTo) {
         isOpen: container.querySelector('#dash-isopen-input').checked
       });
 
-      showDashToast('✓ Configurações salvas com sucesso!');
+      showToast('✓ Configurações salvas com sucesso!');
       renderAdminDashboard(container, navigateTo);
     }));
+
+    container.querySelector('#admin-coupon-form')?.addEventListener('submit', asyncAction(async (e) => {
+      e.preventDefault();
+      const coupon = await store.createCoupon(
+        restaurant.id,
+        container.querySelector('#dash-coupon-code').value,
+        Number(container.querySelector('#dash-coupon-percent').value)
+      );
+      showToast(`✓ Cupom ${coupon.code} criado.`);
+      renderAdminDashboard(container, navigateTo);
+    }));
+
+    const passwordForm = container.querySelector('#admin-password-form');
+    const confirmPassword = container.querySelector('#dash-confirm-password');
+    confirmPassword?.addEventListener('input', () => confirmPassword.setCustomValidity(''));
+    passwordForm?.addEventListener('submit', asyncAction(async () => {
+      const newPassword = container.querySelector('#dash-new-password').value;
+      if (confirmPassword.value !== newPassword) {
+        confirmPassword.setCustomValidity('As senhas não conferem.');
+        confirmPassword.reportValidity();
+        return;
+      }
+      await store.changePassword(container.querySelector('#dash-current-password').value, newPassword);
+      passwordForm.reset();
+      showToast('✓ Senha alterada. Os outros aparelhos foram desconectados.');
+    }));
+
+    container.querySelectorAll('.btn-dash-toggle-coupon').forEach(btn => {
+      btn.addEventListener('click', asyncAction(async () => {
+        const active = btn.dataset.active !== 'true';
+        await store.setCouponActive(btn.dataset.id, active);
+        showToast(active ? 'Cupom ativado.' : 'Cupom pausado.');
+        renderAdminDashboard(container, navigateTo);
+      }));
+    });
+
+    container.querySelectorAll('.btn-dash-delete-coupon').forEach(btn => {
+      btn.addEventListener('click', asyncAction(async () => {
+        if (confirm('Deseja realmente excluir este cupom?')) {
+          await store.deleteCoupon(btn.dataset.id);
+          showToast('Cupom excluído.');
+          renderAdminDashboard(container, navigateTo);
+        }
+      }));
+    });
   }
 
   // Aba 2: Menu CRUD
@@ -591,7 +720,7 @@ function attachAdminEvents(container, restaurant, navigateTo) {
         const id = btn.dataset.id;
         if (confirm('Deseja realmente remover este prato do seu cardápio?')) {
           await store.deleteProduct(id);
-          showDashToast('Prato removido.');
+          showToast('Prato removido.');
           renderAdminDashboard(container, navigateTo);
         }
       }));
@@ -606,7 +735,7 @@ function attachAdminEvents(container, restaurant, navigateTo) {
         try { await store.toggleStock(id); }
         catch (error) { input.checked = !input.checked; throw error; }
         const prod = store.products.find(p => p.id === id);
-        showDashToast(`${prod.name}: ${prod.available ? 'Em estoque' : 'Marcado como ESGOTADO'}`);
+        showToast(`${prod.name}: ${prod.available ? 'Em estoque' : 'Marcado como ESGOTADO'}`);
         renderAdminDashboard(container, navigateTo);
       }));
     });
@@ -617,9 +746,7 @@ function attachAdminEvents(container, restaurant, navigateTo) {
     const canvas = container.querySelector('#dash-qr-canvas');
     if (canvas) {
       const menuUrl = restaurantMenuUrl(restaurant.slug);
-      QRCode.toCanvas(canvas, menuUrl, { width: 200, margin: 1, color: { dark: '#0F172A', light: '#FFFFFF' } }, (err) => {
-        if (err) console.error(err);
-      });
+      drawQrCode(canvas, menuUrl, 200);
     }
 
     container.querySelector('#btn-dash-print-tent')?.addEventListener('click', () => {
@@ -673,10 +800,10 @@ function attachAdminEvents(container, restaurant, navigateTo) {
 
       if (editingProductId) {
         await store.updateProduct(editingProductId, productData);
-        showDashToast('✓ Prato atualizado no cardápio!');
+        showToast('✓ Prato atualizado no cardápio!');
       } else {
         await store.addProduct(productData);
-        showDashToast('✓ Novo prato cadastrado no cardápio!');
+        showToast('✓ Novo prato cadastrado no cardápio!');
       }
 
       isProductModalOpen = false;
@@ -685,24 +812,21 @@ function attachAdminEvents(container, restaurant, navigateTo) {
   }
 }
 
-export function refreshAdminPerformance(container) {
+// O relatório é calculado no servidor; descarta a resposta se o período ou a tela mudaram no meio do caminho.
+export async function refreshAdminPerformance(container) {
   const panel = container?.querySelector('#performance-report');
   const owner = store.getLoggedRestaurant();
-  if (panel && owner) updatePerformance(panel, store.getOrdersByRestaurant(owner.id));
-}
-
-function showDashToast(msg) {
-  const existing = document.querySelector('.toast-notice');
-  if (existing) existing.remove();
-
-  const toast = document.createElement('div');
-  toast.className = 'toast-notice';
-  toast.textContent = msg;
-  document.body.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(20px)';
-    setTimeout(() => toast.remove(), 300);
-  }, 3000);
+  if (!panel || !owner) return;
+  const period = () => Number(panel.querySelector('#performance-period').value);
+  const days = period();
+  try {
+    const report = await store.getPerformance(owner.id, days);
+    if (panel.isConnected && period() === days) {
+      updatePerformance(panel, report);
+      notifyRender();
+    }
+  } catch (error) {
+    const results = panel.querySelector('[data-performance-results]');
+    if (panel.isConnected && !results.dataset.signature) results.textContent = error.message;
+  }
 }

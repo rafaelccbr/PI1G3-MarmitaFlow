@@ -1,5 +1,6 @@
 import { menuIcon } from '../menu-icons.js';
 import { store } from '../store.js';
+import { imageAttrs } from '../ui.js';
 
 const sections = new Map([
   ['performance', ['Desempenho', 'clock']],
@@ -11,8 +12,9 @@ const sections = new Map([
 
 function composeAdmin(view) {
   const nav = view.querySelector('.owner-tabs-nav');
-  const content = view.querySelector('.owner-card-panel, #performance-report');
-  if (!nav || !content) return;
+  // Uma aba pode ter mais de um card (ex.: Marca e cupons); todos vão para a área de trabalho.
+  const content = view.querySelectorAll('.owner-card-panel, #performance-report');
+  if (!nav || !content.length) return;
   const focusedTab = nav.contains(document.activeElement) ? document.activeElement : null;
   const shell = document.createElement('div');
   shell.className = 'p4-admin-shell';
@@ -22,7 +24,7 @@ function composeAdmin(view) {
   sidebar.className = 'p4-admin-sidebar';
   const brandLink = document.createElement('a');
   brandLink.href = '#/plataforma';
-  brandLink.innerHTML = '<img width="32" height="32" src="/assets/mascote_flow.jpg" alt=""> MarmitaFlow';
+  brandLink.innerHTML = `<img ${imageAttrs('/assets/mascote_flow.jpg', { width: 32, eager: true })}> MarmitaFlow`;
   sidebar.append(brandLink, nav);
 
   const heading = view.querySelector('.admin-topbar-title h1');
@@ -44,8 +46,8 @@ function composeAdmin(view) {
   const owner = store.getLoggedRestaurant();
   const tableTent = view.querySelector('#admin-table-tent');
   if (tableTent && owner) tableTent.style.setProperty('--p4-tent-accent', owner.primaryColor);
-  const orders = owner ? store.getOrdersByRestaurant(owner.id) : [];
-  const counts = ['recebido','preparo','pronto','entregue'].map(status => orders.filter(order => order.status === status).length);
+  const stats = owner ? store.getOrderStats(owner.id).counts : {};
+  const counts = ['recebido','preparo','pronto','entregue'].map(status => stats[status] || 0);
   const status = document.createElement('section');
   status.className = 'p4-order-mix';
   status.hidden = chosen?.dataset.tab === 'performance';
@@ -72,39 +74,10 @@ function composeAdmin(view) {
   view.prepend(shell);
   work.append(view.querySelector('.admin-topbar'), metrics, status, view.querySelector('.restaurant-share-panel'));
   if (chosen?.dataset.tab !== 'performance') work.append(sectionTitle);
-  work.append(content);
+  work.append(...content);
   focusedTab?.focus({ preventScroll: true });
-}
-
-function composeKitchen(view) {
-  const columns = [...view.querySelectorAll('.kds-column')];
-  if (!columns.length) return;
-  const heading = view.querySelector('.kds-title-group h1');
-  const name = heading.textContent.replace(/^Cozinha · /, '');
-  heading.textContent = 'Fila da cozinha';
-  const label = document.createElement('p');
-  label.className = 'p4-kicker';
-  label.textContent = name;
-  heading.before(label);
-  const controls = document.createElement('nav');
-  controls.className = 'p4-kds-jumps';
-  controls.setAttribute('aria-label','Ir para etapa da cozinha');
-  columns.forEach((column, index) => {
-    column.id = 'p4-kds-stage-' + index;
-    column.dataset.stage = index;
-    const header = column.querySelector('.kds-col-header');
-    const heading = header.firstElementChild;
-    heading.textContent = ['Recebidos','Em preparo','Prontos para expedição'][index];
-    const shortcut = document.createElement('button');
-    shortcut.type = 'button';
-    shortcut.textContent = heading.textContent + ' · ' + header.lastElementChild.textContent.trim();
-    shortcut.onclick = () => column.scrollIntoView({ block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    controls.append(shortcut);
-  });
-  view.querySelector('.kds-columns-grid').before(controls);
 }
 
 export function composeOperation(view, route) {
   if (route === 'admin') composeAdmin(view);
-  if (route === 'cozinha') composeKitchen(view);
 }

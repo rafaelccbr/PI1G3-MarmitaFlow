@@ -1,3 +1,15 @@
+// Tenant brand data: stored with each restaurant, so it stays literal hex (UI colors live in src/tokens.css).
+export const BRAND_DEFAULT = '#FF6B00';
+export const SUPPORT_DEFAULT = '#047857';
+export const BRAND_PRESETS = [
+  { name: 'Laranja MarmitaFlow', hex: BRAND_DEFAULT },
+  { name: 'Vermelho Brasa', hex: '#DC2626' },
+  { name: 'Verde Salada & Saúde', hex: '#059669' },
+  { name: 'Azul Bistrô Marinho', hex: '#0284C7' },
+  { name: 'Roxo Açaí & Poke', hex: '#7C3AED' },
+  { name: 'Amarelo Ouro', hex: '#D97706' },
+  { name: 'Dark Sofisticado', hex: '#0F172A' }
+];
 const black = '#000000';
 const white = '#ffffff';
 const palettes = {
@@ -51,8 +63,8 @@ function normalize(color, fallback) {
 export function themeRoles(primary, secondary, dark = false) {
   const palette = palettes[dark ? 'dark' : 'light'];
   const anchor = dark ? white : black;
-  const brand = brandTokens(normalize(primary, '#ff6b00'), palette, anchor);
-  const support = brandTokens(normalize(secondary, '#047857'), palette, anchor);
+  const brand = brandTokens(normalize(primary, BRAND_DEFAULT), palette, anchor);
+  const support = brandTokens(normalize(secondary, SUPPORT_DEFAULT), palette, anchor);
   return {
     ...palette,
     ...Object.fromEntries(Object.entries(brand).map(([name, value]) => ['brand-' + name, value])),

@@ -5,7 +5,7 @@
 .restaurant-site-wrapper .btn-cart-trigger,
 .restaurant-site-wrapper .btn-add-dish,
 .restaurant-site-wrapper .mobile-floating-cart-pill,
-.cart-sheet #btn-proceed-checkout { color: #1f1f1f; box-shadow: none; }
+.cart-sheet #btn-proceed-checkout { color: var(--gray-12); box-shadow: none; }
 .restaurant-site-wrapper .site-cardapio-container { max-width: 1248px; }
 .menu-masthead { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 24px; }
 .menu-platform-link { display: flex; align-items: baseline; gap: 12px; color: var(--text-main); text-decoration: none; font-weight: 750; font-size: 18px; letter-spacing: -.5px; }
@@ -85,12 +85,12 @@ body[data-page="cardapio"] .restaurant-site-wrapper .cat-nav-btn.active { backgr
 .cart-footer-total strong { font-size: 21px; font-variant-numeric: tabular-nums; }
 .cart-sheet #btn-proceed-checkout { display: flex; align-items: center; gap: 28px; justify-content: space-between; min-height: 48px; padding: 12px 20px; border-radius: 6px; }
 body[data-page="cardapio"].has-dialog .toast-notice { bottom: 112px; max-width: calc(100vw - 40px); }
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .restaurant-site-wrapper .restaurant-banner-content { padding: 28px; }
   .restaurant-site-wrapper .restaurant-brand-row { flex-direction: column; }
   .restaurant-site-wrapper .dish-image-wrapper { height: 230px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .menu-masthead { padding: 18px 20px; }
   .menu-platform-link { font-size: 16px; }
   .menu-masthead-note { display: none; }

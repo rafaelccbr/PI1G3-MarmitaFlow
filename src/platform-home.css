@@ -3,7 +3,7 @@
 .platform-home { max-width: 1248px; margin: 0 auto; padding: 24px 24px 0; color: var(--text-main); }
 .platform-home *, .platform-home *::before, .platform-home *::after { box-sizing: border-box; }
 .platform-home button, .platform-home a { -webkit-tap-highlight-color: transparent; }
-body[data-page="plataforma"] #btn-hdr-create { color: #1f1f1f; box-shadow: none; }
+body[data-page="plataforma"] #btn-hdr-create { color: var(--gray-12); box-shadow: none; }
 body[data-page="plataforma"] .nav-tab-btn.active { color: var(--text-main); }
 body[data-page="plataforma"] .brand-desc { font-size: 13px; }
 .platform-home h1, .platform-home h2, .platform-home h3 { margin: 0; color: var(--text-main); font-weight: 500; }
@@ -16,7 +16,7 @@ body[data-page="plataforma"] .brand-desc { font-size: 13px; }
 .platform-intro { grid-column: span 6; padding: 40px; }
 .platform-intro > p { margin-top: 28px; max-width: 46ch; }
 .platform-main-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 28px; }
-.platform-home .platform-primary { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--color-primary); color: #1f1f1f; border: 0; border-radius: 6px; padding: 15px 20px; min-height: 50px; font-family: var(--font-sans); font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: none; cursor: pointer; transition: transform .18s ease; }
+.platform-home .platform-primary { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--color-primary); color: var(--gray-12); border: 0; border-radius: 6px; padding: 15px 20px; min-height: 50px; font-family: var(--font-sans); font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: none; cursor: pointer; transition: transform .18s ease; }
 .platform-home .platform-primary:hover { transform: translateY(-2px); }
 .platform-home .platform-primary:active { transform: translateY(0); }
 .platform-home .platform-primary:disabled { cursor: not-allowed; transform: none; }
@@ -31,7 +31,7 @@ body[data-page="plataforma"] .brand-desc { font-size: 13px; }
 .preview-name-field > span { display: flex; color: var(--color-primary); }
 .preview-editor p { font-size: 13px; line-height: 1.6; margin-top: 10px; color: var(--text-muted); }
 .platform-menu-preview { background: var(--bg-page); border-radius: 8px; overflow: hidden; }
-.preview-menu-header { display: flex; gap: 14px; align-items: center; padding: 22px; background: var(--color-primary); color: #1f1f1f; }
+.preview-menu-header { display: flex; gap: 14px; align-items: center; padding: 22px; background: var(--color-primary); color: var(--gray-12); }
 .preview-menu-header img { border-radius: 50%; flex-shrink: 0; }
 .preview-menu-header div { min-width: 0; }
 .preview-menu-header strong { display: block; font-size: 22px; line-height: 1.35; letter-spacing: -.5px; overflow-wrap: anywhere; }
@@ -80,7 +80,7 @@ body[data-page="plataforma"] .brand-desc { font-size: 13px; }
 .platform-footer nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; align-content: center; }
 .platform-footer a { color: var(--text-secondary); text-decoration: none; font-size: 14px; padding-block: 6px; }
 .platform-footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .platform-intro { padding: 30px; }
   .platform-home h1 { font-size: 46px; }
   .platform-home h2 { font-size: 31px; }
@@ -97,7 +97,7 @@ body[data-page="plataforma"] .brand-desc { font-size: 13px; }
   .platform-start-steps { grid-template-columns: 1fr 1fr; }
   .platform-demo-copy, .platform-demo-note { padding: 30px; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .platform-home { padding: 16px 16px 0; }
   .platform-board { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .platform-intro { grid-column: 1 / -1; padding: 28px 24px; }
@@ -137,7 +137,7 @@ body[data-page="plataforma"] .brand-desc { font-size: 13px; }
   .platform-footer nav { gap: 10px 16px; }
   .platform-footer a { font-size: 13px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 480px) {
   .platform-home h1 { font-size: 38px; }
   .platform-home h2 { font-size: 26px; }
   .platform-intro { padding: 26px 20px; }

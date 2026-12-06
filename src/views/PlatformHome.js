@@ -1,5 +1,5 @@
 import { store } from '../store.js';
-import { escapeHTML } from '../ui.js';
+import { escapeHTML, imageAttrs } from '../ui.js';
 import { menuIcon } from '../menu-icons.js';
 import '../platform-home.css';
 
@@ -28,13 +28,13 @@ export function renderPlatformHome(container, navigateTo) {
           </div>
           <div class="platform-menu-preview" data-ui aria-label="Prévia ilustrativa de um cardápio">
             <div class="preview-menu-header">
-              <img src="/assets/mascote_flow.jpg" width="48" height="48" alt="Mascote de exemplo">
+              <img ${imageAttrs('/assets/mascote_flow.jpg', { alt: 'Mascote de exemplo', width: 48 })}>
               <div><strong id="preview-brand-name">Seu restaurante</strong><span>Seu cardápio, com a sua identidade.</span></div>
             </div>
             <div class="preview-menu-title"><span>Exemplos de pratos</span><span>Cardápio do cliente</span></div>
             ${products.length ? products.map(product => `
               <div class="preview-menu-dish">
-                <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" width="72" height="72">
+                <img ${imageAttrs(product.image, { alt: product.name, width: 72 })}>
                 <div><strong>${escapeHTML(product.name)}</strong><span>${escapeHTML(product.category)}</span><b>${product.isCustomizable ? 'A partir de ' : ''}R$ ${product.price.toFixed(2).replace('.', ',')}</b></div>
                 <span class="preview-dish-plus" aria-hidden="true">${menuIcon('plus')}</span>
               </div>

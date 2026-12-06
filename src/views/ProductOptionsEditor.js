@@ -1,5 +1,6 @@
 import { OPTION_LIMITS } from '../product-options.js';
 import { escapeHTML } from '../ui.js';
+import { notifyRender } from '../render-hooks.js';
 
 const newOption = () => ({ id: crypto.randomUUID(), label: '', price: 0 });
 const newGroup = () => ({ id: crypto.randomUUID(), label: '', min: 1, max: 1, options: [newOption()] });
@@ -95,6 +96,7 @@ export function attachProductOptionsEditor(form) {
       for (const input of group.querySelectorAll('[data-group-min], [data-group-max]')) input.value = Math.min(Number(input.value), count);
     }
     updateLimits();
+    notifyRender();
     focus?.focus();
   });
   updateType();

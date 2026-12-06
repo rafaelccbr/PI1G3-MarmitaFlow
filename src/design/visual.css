@@ -1,47 +1,3 @@
-body[data-marmitaflow] {
-  --p4-orange: #ff6b00;
-  --p4-ember: #201815;
-  --p4-on-orange: #24160e;
-  --p4-paper: #f8f7f3;
-  --p4-panel: #fff;
-  --p4-subtle: #f0eeea;
-  --p4-ink: #24211e;
-  --p4-muted: #605952;
-  --p4-line: #ddd9d2;
-  --p4-control: #807870;
-  --p4-home-bg: #fff6ec;
-  --p4-accent: #a83709;
-  --p4-accent-soft: #fff0e5;
-  --p4-danger: #a82323;
-  --p4-danger-soft: #fff0ee;
-  --p4-success: #19623d;
-  --p4-success-soft: #e7f2e9;
-  --p4-accent-inverse: #ffad80;
-  --p4-type: Manrope, "Segoe UI", sans-serif;
-  --p4-ui: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-  --p4-wrap: min(100% - clamp(32px, 7vw, 128px), 1320px);
-  --font-sans: var(--p4-ui);
-  --font-heading: var(--p4-type);
-  --font-main: var(--p4-ui);
-}
-@media (prefers-color-scheme: dark) {
-  body[data-marmitaflow] {
-    --p4-paper: #252220;
-    --p4-panel: #302c29;
-    --p4-subtle: #3a3531;
-    --p4-ink: #f8f3ee;
-    --p4-muted: #d2c6bd;
-    --p4-line: #554a43;
-    --p4-control: #a89a8f;
-    --p4-home-bg: var(--p4-ember);
-    --p4-accent: var(--p4-accent-inverse);
-    --p4-accent-soft: #483225;
-    --p4-danger: #ffaaa3;
-    --p4-danger-soft: #482e2b;
-    --p4-success: #a9dfbb;
-    --p4-success-soft: #253b2f;
-  }
-}
 [data-marmitaflow] [hidden] { display: none !important; }
 [data-marmitaflow] .platform-home { background: var(--p4-paper); color: var(--p4-ink); overflow: clip; }
 [data-marmitaflow][data-page="plataforma"] #global-header { background: var(--p4-panel); color: var(--p4-ink); border-top-color: var(--p4-orange); border-bottom: 1px solid var(--p4-line); }
@@ -101,8 +57,8 @@ body[data-marmitaflow] {
   width: 100%;
   min-width: 0;
   padding: clamp(14px, 2.8vw, 40px);
-  background: #743d23 url("/assets/platform_hero.jpg") center 44% / cover no-repeat;
-  border: 1px solid #835a44;
+  background: var(--orange-32) image-set(url("/assets/platform_hero-800.webp") 1x, url("/assets/platform_hero-1200.webp") 2x) center 44% / cover no-repeat;
+  border: 1px solid var(--orange-42);
   border-radius: 15px;
   min-height: 540px;
   display: flex;
@@ -232,14 +188,14 @@ body[data-marmitaflow] {
 [data-marmitaflow] .admin-dashboard-wrapper { padding: 0; max-width: none; margin: 0; background: var(--p4-paper); }
 [data-marmitaflow] .p4-admin-shell { display: grid; grid-template-columns: 236px minmax(0,1fr); min-height: 100vh; }
 [data-marmitaflow] .p4-admin-sidebar {
-  position: sticky; top: 0; align-self: start; min-height: 100dvh; background: #23201e; color: #f8ece1;
+  position: sticky; top: 0; align-self: start; min-height: 100dvh; background: var(--gray-13); color: var(--stone-94a);
   border-top: 4px solid var(--p4-orange); padding: 24px 16px; display: grid; align-content: start; gap: 34px;
 }
 [data-marmitaflow] .p4-admin-sidebar > a { display: flex; gap: 9px; align-items: center; width: fit-content; color: inherit; font-weight: 800; text-decoration: none; font-size: 1rem; }
 [data-marmitaflow] .p4-admin-sidebar > a img { border-radius: 6px; }
 [data-marmitaflow] .p4-admin-sidebar .owner-tabs-nav { display: grid; border: 0; gap: 6px; margin: 0; min-width: 0; overflow: visible; }
-[data-marmitaflow] .p4-admin-sidebar .owner-tab-item { color: #e7d9cf; min-height: 46px; display: flex; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 6px; font-weight: 700; text-align: left; white-space: normal; }
-[data-marmitaflow] .p4-admin-sidebar .owner-tab-item.active { background: #503226; color: #ffd7bd; border-color: #8b5034; }
+[data-marmitaflow] .p4-admin-sidebar .owner-tab-item { color: var(--stone-88); min-height: 46px; display: flex; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 6px; font-weight: 700; text-align: left; white-space: normal; }
+[data-marmitaflow] .p4-admin-sidebar .owner-tab-item.active { background: var(--orange-24); color: var(--orange-89); border-color: var(--orange-40); }
 [data-marmitaflow] .p4-admin-work { padding: clamp(18px,3vw,44px); min-width: 0; }
 [data-marmitaflow] .p4-admin-work .admin-topbar { margin: 0 0 24px; border: 0; padding: 0; align-items: start; }
 [data-marmitaflow] .p4-admin-work .admin-topbar-title h1 { font: 800 clamp(1.75rem,4vw,3.2rem)/1.1 var(--p4-type); letter-spacing: -.06em; }
@@ -254,14 +210,15 @@ body[data-marmitaflow] {
 [data-marmitaflow] .p4-mix-bar span { flex-basis: 0; min-width: 2px; }
 [data-marmitaflow] .p4-order-mix ul { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; color: var(--text-secondary); font-size: .78rem; }
 [data-marmitaflow] .p4-order-mix li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--p4-stage-color); }
-[data-marmitaflow] [data-stage="0"] { --p4-stage-color: #d26024; }
-[data-marmitaflow] [data-stage="1"] { --p4-stage-color: #478ee1; }
-[data-marmitaflow] [data-stage="2"] { --p4-stage-color: #55a47b; }
-[data-marmitaflow] [data-stage="3"] { --p4-stage-color: #817b74; }
+[data-marmitaflow] [data-stage="0"] { --p4-stage-color: var(--orange-54); }
+[data-marmitaflow] [data-stage="1"] { --p4-stage-color: var(--blue-58); }
+[data-marmitaflow] [data-stage="2"] { --p4-stage-color: var(--green-62); }
+[data-marmitaflow] [data-stage="3"] { --p4-stage-color: var(--stone-51); }
 [data-marmitaflow] .p4-mix-bar span { background: var(--p4-stage-color); }
 [data-marmitaflow] .p4-admin-work .restaurant-share-panel { border-radius: 8px; padding: 18px; margin: 0 0 23px; }
 [data-marmitaflow] .p4-work-title { font-weight: 800; margin-bottom: 12px; }
 [data-marmitaflow] .p4-admin-work .owner-card-panel { margin: 0; border-radius: 8px; }
+[data-marmitaflow] .p4-admin-work .owner-card-panel + .owner-card-panel { margin-top: 12px; }
 [data-marmitaflow] .p4-color-title { margin: 0 0 9px; font-weight: 750; color: var(--p4-ink); }
 [data-marmitaflow] .p4-color-picker { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; color: var(--p4-ink); }
 [data-marmitaflow] .p4-color-controls { flex: 1 1 285px; min-width: 0; display: grid; gap: 12px; align-content: start; }
@@ -283,11 +240,11 @@ body[data-marmitaflow] {
 }
 [data-marmitaflow] .p4-color-native { position: relative; }
 [data-marmitaflow] .p4-color-native input {
-  width: 27px; height: 27px; padding: 2px; border: 1px solid var(--p4-control); border-radius: 5px;
+  width: 44px; height: 44px; padding: 2px; border: 1px solid var(--p4-control); border-radius: 5px;
   background: var(--p4-panel); cursor: pointer;
 }
 [data-marmitaflow] .p4-color-hex input {
-  width: 9ch; min-height: 36px; padding: 0; border: 0; background: transparent;
+  width: 9ch; min-height: 44px; padding: 0; border: 0; background: transparent;
   color: var(--p4-ink); font: 600 1rem/1.3 ui-monospace, monospace;
 }
 [data-marmitaflow] .p4-color-picker :is(button, input):focus-visible { outline: 2px solid var(--p4-accent); outline-offset: 2px; }
@@ -308,44 +265,47 @@ body[data-marmitaflow] {
   min-height: 100dvh;
   max-width: none;
   padding: clamp(18px, 3.5vw, 48px);
-  --bg-page: #1c1c1b;
-  --bg-surface: #292927;
-  --bg-subtle: #343330;
-  --text-main: #fff8ed;
-  --text-secondary: #e8d9c9;
-  --text-muted: #c1b5a9;
-  --border-color: #514a43;
-  --border-subtle: #473f39;
-  --status-received: #ffb184;
-  --status-info: #a8d0ff;
-  --status-ready: #9cddba;
-  --color-primary: #ffa774;
+  --bg-page: var(--gray-12);
+  --bg-surface: var(--gray-17);
+  --bg-subtle: var(--gray-21);
+  --text-main: var(--stone-98a);
+  --text-secondary: var(--stone-87);
+  --text-muted: var(--stone-74);
+  --border-color: var(--stone-32);
+  --border-subtle: var(--stone-27);
+  --status-received: var(--orange-79);
+  --status-info: var(--blue-82);
+  --status-ready: var(--green-83);
+  --color-primary: var(--orange-76);
   background: var(--bg-page);
   color: var(--text-main);
 }
-[data-marmitaflow] .kds-container .kds-header { padding: 0 0 18px; margin: 0 0 22px; border-color: #514a43; }
+[data-marmitaflow] .kds-container .kds-header { padding: 0 0 18px; margin: 0 0 22px; border-color: var(--stone-32); }
 [data-marmitaflow] .kds-title-group > div { flex-wrap: wrap; }
-[data-marmitaflow] .kds-title-group .p4-kicker { color: #ffc09a; width: 100%; margin: 0; }
-[data-marmitaflow] .kds-container .kds-title-group h1 { color: #fff8ed; font: 800 clamp(1.75rem,4.2vw,3.65rem)/1 var(--p4-type); letter-spacing: -.055em; order: 0; }
+[data-marmitaflow] .kds-title-group .p4-kicker { color: var(--orange-83a); width: 100%; margin: 0; }
+[data-marmitaflow] .kds-container .kds-title-group h1 { color: var(--stone-98a); font: 800 clamp(1.75rem,4.2vw,3.65rem)/1 var(--p4-type); letter-spacing: -.055em; order: 0; }
 [data-marmitaflow] .kds-container #btn-back-from-kds { order: 2; }
 [data-marmitaflow] .kds-container .kds-columns-grid { gap: 13px; }
-[data-marmitaflow] .kds-container .kds-column { background: #252522; border: 1px solid #514a43; border-top: 4px solid var(--p4-stage-color); border-radius: 8px; min-height: 320px; scroll-margin-top: 60px; }
-[data-marmitaflow] .kds-container .kds-col-header { font: 800 1rem/1.3 var(--p4-ui); color: #fff8ed; background: #2e2c28; border-color: #514a43; }
-[data-marmitaflow] .kds-container .kds-order-ticket { background: #34312c; color: #fff8ed; border: 1px solid #5e5449; border-radius: 6px; }
-[data-marmitaflow] .kds-container .ticket-number { font: 800 1.7rem/1 var(--p4-type); color: #fff8ed; }
-[data-marmitaflow] .kds-container .ticket-item-notes { color: #ffbe9b; background: #513428; }
-[data-marmitaflow] .kds-container .btn-kds-action { min-height: 48px; color: #241c18; background: var(--status-received); }
+[data-marmitaflow] .kds-container .kds-column { background: var(--gray-15); border: 1px solid var(--stone-32); border-top: 4px solid var(--p4-stage-color); border-radius: 8px; min-height: 320px; scroll-margin-top: 60px; }
+[data-marmitaflow] .kds-container .kds-col-header { font: 800 1rem/1.3 var(--p4-ui); color: var(--stone-98a); background: var(--gray-18); border-color: var(--stone-32); }
+[data-marmitaflow] .kds-container .kds-order-ticket { background: var(--gray-21); color: var(--stone-98a); border: 1px solid var(--stone-36); border-radius: 6px; }
+[data-marmitaflow] .kds-container .ticket-number { font: 800 1.7rem/1 var(--p4-type); color: var(--stone-98a); }
+[data-marmitaflow] .kds-container .ticket-item-notes { color: var(--orange-83a); background: var(--orange-24); }
+[data-marmitaflow] .kds-container .btn-kds-action { min-height: 48px; color: var(--stone-11); background: var(--status-received); }
 [data-marmitaflow] .kds-container .btn-kds-blue { background: var(--status-info); }
 [data-marmitaflow] .kds-container .btn-kds-green { background: var(--status-ready); }
+/* Ação destrutiva fica discreta, abaixo do avanço de etapa. */
+[data-marmitaflow] .kds-container .btn-kds-cancel { width: 100%; min-height: 40px; margin-top: 8px; border: 1px solid var(--red-73); border-radius: 10px; background: transparent; color: var(--red-73); font-weight: 700; font-size: .84rem; }
+[data-marmitaflow] .kds-container .btn-kds-cancel:hover { background: var(--red-21); }
 [data-marmitaflow] .p4-kds-jumps { display: none; }
 
-@media(max-width: 940px) {
+@media (max-width: 1024px) {
   [data-marmitaflow] .platform-board { gap: 21px; padding-block: 35px; }
   [data-marmitaflow] .p4-stage { min-height: 0; }
   [data-marmitaflow] .p4-catalog-layout { grid-template-columns: minmax(160px,190px) minmax(0,1fr); gap: 20px; }
   [data-marmitaflow] .p4-admin-shell { grid-template-columns: 188px minmax(0,1fr); }
 }
-@media(max-width: 720px) {
+@media (max-width: 640px) {
   [data-marmitaflow] .platform-board { grid-template-columns: 1fr; grid-template-areas: "intro" "preview"; min-height: 0; gap: 23px; }
   [data-marmitaflow] .platform-board .platform-intro h1 { font-size: clamp(3.2rem, 10vw, 4.6rem); margin: 13px 0 17px; }
   [data-marmitaflow] .platform-board .platform-main-actions { margin-top: 18px; }
@@ -382,7 +342,7 @@ body[data-marmitaflow] {
   [data-marmitaflow] .p4-kds-jumps { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 6px; background: var(--bg-page); padding: 6px 0 9px; z-index: 5; }
   [data-marmitaflow] .p4-kds-jumps button { min-height: 44px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 5px; color: var(--text-main); background: var(--bg-surface); font-size: .76rem; }
 }
-@media (max-width: 370px) {
+@media (max-width: 480px) {
   [data-marmitaflow] .restaurant-site-wrapper .dishes-grid { grid-template-columns: 1fr; }
   [data-marmitaflow] .restaurant-site-wrapper .dish-image-wrapper { height: 158px; }
   [data-marmitaflow] .menu-platform-link span { display: none; }

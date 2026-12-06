@@ -1,8 +1,10 @@
 // MarmitaFlow - Entrada Principal com Roteamento Hash e Multi-Tenant
 import './style.css';
 import './refinements.css';
-import { setupAccessibility, escapeHTML, clearRestaurantTheme, asyncAction } from './ui.js';
-import { store, STORAGE_KEYS } from './store.js';
+import './screens.css';
+import { notifyRender } from './render-hooks.js';
+import { setupAccessibility, escapeHTML, clearRestaurantTheme, asyncAction, imageAttrs } from './ui.js';
+import { store, CART_KEY } from './store.js';
 import { sounds } from './audio.js';
 
 // Importação das Telas Independentes
@@ -14,7 +16,27 @@ import { renderCreateRestaurant } from './views/CreateRestaurant.js';
 import { renderKitchenView } from './views/KitchenView.js';
 import { renderAboutView } from './views/AboutView.js';
 
-let prevOrderCount = store.orders.length;
+// O aviso sonoro é só do dono: compara o número do pedido mais recente do restaurante logado
+// (o estado traz uma janela dos pedidos, então o tamanho da lista não serve). Pedidos que o
+// cliente acompanha não tocam nada, e entrar na conta só define a referência, sem tocar.
+let soundBaseline = { restaurantId: null, latest: 0 };
+function checkNewOrderSound() {
+  const restaurantId = store.auth.loggedIn ? store.auth.restaurantId : null;
+  const latest = restaurantId
+    ? Math.max(0, ...store.getOrdersByRestaurant(restaurantId).map(order => order.orderNumber || 0))
+    : 0;
+  if (restaurantId && restaurantId === soundBaseline.restaurantId && latest > soundBaseline.latest) {
+    sounds.playNewOrderSound();
+  }
+  soundBaseline = { restaurantId, latest };
+}
+
+// Cardápio público que a rota precisa: o da URL, o demo na página inicial e nenhum nas telas do dono.
+function routeMenuSlug() {
+  const { route, param } = parseHash();
+  if (route === 'cardapio') return param || 'marmita-flow';
+  return route === 'plataforma' ? 'marmita-flow' : null;
+}
 
 export function navigateTo(route, param) {
   if (route === 'cardapio') {
@@ -46,7 +68,7 @@ function initApp() {
     <header class="app-header" id="global-header">
       <div class="header-inner">
         <a class="brand-badge" id="nav-brand-click" href="#/plataforma" aria-label="MarmitaFlow — início">
-          <img src="/assets/mascote_flow.jpg" alt="MarmitaFlow Logo" />
+          <img ${imageAttrs('/assets/mascote_flow.jpg', { alt: 'MarmitaFlow Logo', width: 42, eager: true })} />
           <div class="brand-text">
             <span class="brand-title">MarmitaFlow</span>
             <span class="brand-desc">Cardápios Digitais</span>
@@ -112,10 +134,12 @@ function initApp() {
   renderActiveRoute();
 
   // Escuta alteração da rota na URL (hashchange)
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', async () => {
     resetMenuState();
     menuToggle.setAttribute('aria-expanded', 'false');
     app.querySelector('#nav-tabs-bar').classList.remove('is-open');
+    // Sem conexão, a rota é desenhada com o que já está carregado.
+    await store.useMenu(routeMenuSlug()).catch(() => {});
     updateHeaderUI();
     renderActiveRoute();
     document.getElementById('view-root').focus({ preventScroll: true });
@@ -124,17 +148,14 @@ function initApp() {
 
   // Reatividade a mudanças no Store
   store.subscribe(() => {
-    if (store.orders.length > prevOrderCount) {
-      sounds.playNewOrderSound();
-    }
-    prevOrderCount = store.orders.length;
+    checkNewOrderSound();
     updateHeaderUI();
     if (parseHash().route === 'cozinha') renderActiveRoute();
   });
 
   window.addEventListener('storage', (event) => {
-    if (!Object.values(STORAGE_KEYS).includes(event.key) && event.key !== null) return;
-    store.loadState();
+    if (event.key !== CART_KEY && event.key !== null) return;
+    store.loadCart();
     store.notify();
     const { route } = parseHash();
     if (route === 'cardapio' && !document.querySelector('input:focus, textarea:focus')) renderActiveRoute();
@@ -175,10 +196,10 @@ function updateHeaderUI() {
   if (actionsArea) {
     if (store.auth.loggedIn && loggedRest) {
       actionsArea.innerHTML = `
-        <button class="btn-primary" id="btn-hdr-admin" style="font-size: 0.85rem; padding: 8px 16px;">
+        <button class="btn-primary mn-s1" id="btn-hdr-admin" >
           Painel: ${escapeHTML(loggedRest.name)}
         </button>
-        <button class="btn-secondary" id="btn-hdr-logout" style="font-size: 0.85rem; padding: 8px 14px; color: var(--color-danger);">
+        <button class="btn-secondary mn-s2" id="btn-hdr-logout" >
           Sair
         </button>
       `;
@@ -189,10 +210,10 @@ function updateHeaderUI() {
       }));
     } else {
       actionsArea.innerHTML = `
-        <button class="btn-secondary" id="btn-hdr-login" style="font-size: 0.85rem; padding: 8px 16px;">
+        <button class="btn-secondary mn-s1" id="btn-hdr-login" >
           Área do Dono
         </button>
-        <button class="btn-primary" id="btn-hdr-create" style="font-size: 0.85rem; padding: 8px 16px;">
+        <button class="btn-primary mn-s1" id="btn-hdr-create" >
           Criar meu cardápio
         </button>
       `;
@@ -255,15 +276,17 @@ function renderActiveRoute() {
       renderPlatformHome(viewRoot, navigateTo);
       break;
   }
+  notifyRender();
 }
 
 // Inicializar quando o DOM estiver pronto
 window.addEventListener('DOMContentLoaded', async () => {
   const app = document.getElementById('app');
-  app.textContent = 'Carregando o cardápio…';
+  // Até os dados chegarem, fica o esqueleto de carregamento que já vem no index.html.
   try {
+    store.menuSlug = routeMenuSlug();
     await store.connect();
-    prevOrderCount = store.orders.length;
+    checkNewOrderSound();
     initApp();
   } catch (error) {
     app.innerHTML = '<main class="auth-card"><h1>Não foi possível carregar o cardápio</h1><p id="connection-error" role="alert"></p><button class="btn-primary" id="retry-connection">Tentar novamente</button></main>';

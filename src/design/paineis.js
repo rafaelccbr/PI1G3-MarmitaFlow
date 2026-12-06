@@ -1,3 +1,4 @@
+import { onRender } from '../render-hooks.js';
 import { applyThemeRoles, clearThemeRoles, themeRoles } from './tema.js';
 
 const types = new Map([
@@ -305,12 +306,12 @@ export function installPurchasePanels(app) {
   app.addEventListener('click', event => {
     if (active && event.target.closest('#btn-tab-pix, #btn-tab-card')) synchronizeControls(active);
   });
-  new MutationObserver(reconcile).observe(app, { childList: true, subtree: true });
-  new MutationObserver(() => {
+  onRender(reconcile);
+  onRender(() => {
     const notice = document.querySelector('body > .toast-notice');
     const footer = app.querySelector(selector)?.querySelector('.modal-footer-bar');
     if (notice && footer) footer.before(notice);
-  }).observe(document.body, { childList: true });
+  });
   darkMode.addEventListener('change', reconcile);
   reconcile();
 }

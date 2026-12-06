@@ -1,0 +1,289 @@
+/* Breakpoints padrão (max-width): 480 · 640 · 768 · 1024 px. Não criar valores novos. */
+/* MarmitaFlow design tokens: the only file with literal colors.
+   Layer 1 (primitives) names a color by family and CIELAB lightness: --orange-58 is an orange at L*58.
+   Layer 2 (semantic) maps roles to primitives for light and dark; components use only layer 2. */
+:root {
+  --amber-87: #f1d991;
+  --amber-81: #efc46b;
+  --amber-81a: #fbbf24;
+  --amber-45: #8b650c;
+  --blue-82: #a8d0ff;
+  --blue-78: #96c3ff;
+  --blue-58: #478ee1;
+  --blue-56: #3b82f6;
+  --blue-46: #2563eb;
+  --blue-40: #245dad;
+  --blue-39: #1d4ed8;
+  --blue-8: #0f172a;
+  --white: #ffffff;
+  --gray-99: #fffbf7;
+  --gray-98: #f8fafc;
+  --gray-96: #fef2f2;
+  --gray-96a: #f1f5f9;
+  --gray-96b: #f4f4f4;
+  --gray-96c: #f8f3ee;
+  --gray-94: #f0eeea;
+  --gray-92: #e2e8f0;
+  --gray-91: #e9e5de;
+  --gray-91a: #e4e4e7;
+  --gray-88: #dedede;
+  --gray-87: #ddd9d2;
+  --gray-85: #d4d4d8;
+  --gray-77: #bdbdbd;
+  --gray-74: #b5b5b5;
+  --gray-66: #a1a1aa;
+  --gray-42: #626262;
+  --gray-35: #525252;
+  --gray-28: #414141;
+  --gray-25: #3b3b3b;
+  --gray-23: #3a3531;
+  --gray-21: #343330;
+  --gray-21a: #333333;
+  --gray-19: #2e2e2e;
+  --gray-18: #302c29;
+  --gray-17: #292927;
+  --gray-16: #27272a;
+  --gray-15: #242622;
+  --gray-14: #242424;
+  --gray-13: #24211e;
+  --gray-12: #1f1f1f;
+  --gray-9: #201815;
+  --gray-5: #111111;
+  --black: #000000;
+  --green-85: #b7dfbf;
+  --green-85a: #9ce4c1;
+  --green-84: #a9dfbb;
+  --green-83: #9cddba;
+  --green-81: #86d9ad;
+  --green-76: #34d399;
+  --green-67: #10b981;
+  --green-62: #55a47b;
+  --green-55: #059669;
+  --green-44: #047857;
+  --green-40: #176d42;
+  --green-38: #206442;
+  --green-37: #19623d;
+  --green-35: #065f46;
+  --green-31: #205332;
+  --green-23: #1c3c30;
+  --orange-89: #ffd7bd;
+  --orange-83: #ffc29f;
+  --orange-83a: #ffc09a;
+  --orange-79: #ffb184;
+  --orange-78: #ffad80;
+  --orange-76: #ffa774;
+  --orange-74: #ff9c65;
+  --orange-64: #f97316;
+  --orange-63: #ff6b00;
+  --orange-60: #d97706;
+  --orange-54: #d26024;
+  --orange-48: #dc2626;
+  --orange-47: #b45309;
+  --orange-45: #b94312;
+  --orange-42: #835a44;
+  --orange-40: #8b5034;
+  --orange-40a: #a83709;
+  --orange-39: #9a4318;
+  --orange-39a: #a92f24;
+  --orange-32: #743d23;
+  --orange-24: #503226;
+  --orange-23: #483225;
+  --red-86: #fecaca;
+  --red-78: #ffaaa3;
+  --red-73: #ff9696;
+  --red-64: #f87171;
+  --red-55: #ef4444;
+  --red-49: #e11d48;
+  --red-37: #a82323;
+  --red-21: #482b2b;
+  --stone-98: #ecfdf5;
+  --stone-98a: #fff8ed;
+  --stone-96: #fff3e8;
+  --stone-94: #e7f2e9;
+  --stone-94a: #f8ece1;
+  --stone-92: #fee2e2;
+  --stone-91: #d9ebdc;
+  --stone-89: #f5d9cb;
+  --stone-88: #e7d9cf;
+  --stone-87: #e8d9c9;
+  --stone-85: #cbd5e1;
+  --stone-81: #d2c6bd;
+  --stone-74: #c1b5a9;
+  --stone-66: #94a3b8;
+  --stone-64: #a89a8f;
+  --stone-51: #807870;
+  --stone-38: #605952;
+  --stone-36: #5e5449;
+  --stone-36a: #475569;
+  --stone-35: #52525b;
+  --stone-32: #514a43;
+  --stone-27: #473f39;
+  --stone-23: #253b2f;
+  --stone-22: #482e2b;
+  --stone-16: #1e293b;
+  --stone-11: #241c18;
+  --stone-9: #24160e;
+}
+
+/* Base application roles */
+:root {
+  --brand-orange: var(--orange-63);
+  --color-primary: var(--brand-orange);
+  --color-primary-dark: var(--color-primary);
+  --color-primary-hover: var(--color-primary);
+  --color-primary-light: var(--stone-96);
+  --color-secondary: var(--green-44);
+  --color-secondary-hover: var(--green-35);
+  --color-secondary-light: var(--stone-98);
+  --color-accent: var(--color-primary);
+  --color-danger: var(--orange-48);
+  --color-danger-light: var(--gray-96);
+  --color-warning: var(--orange-47);
+  
+  --bg-page: var(--white);
+  --bg-surface: var(--gray-96b);
+  --bg-elevated: var(--white);
+  --bg-subtle: var(--gray-98);
+  
+  --text-main: var(--gray-5);
+  --text-secondary: var(--gray-16);
+  --text-muted: var(--stone-35);
+  
+  --border-color: var(--gray-91a);
+  --border-subtle: var(--gray-96b);
+  --border-focus: var(--gray-5);
+  
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+  
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.1);
+  --shadow-xl: 0 24px 38px -6px rgba(15, 23, 42, 0.12);
+  
+  --font-main: 'Literata', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Literata', Georgia, serif;
+  
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.2s ease;
+}
+
+/* Editorial refinements (light) */
+:root {
+  color-scheme: light;
+  --bg-page: var(--white);
+  --bg-surface: var(--gray-96b);
+  --bg-subtle: var(--gray-98);
+  --text-main: var(--gray-14);
+  --text-secondary: var(--gray-28);
+  --text-muted: var(--gray-42);
+  --border-color: var(--gray-88);
+  --status-received: var(--orange-39);
+  --status-preparing: var(--amber-45);
+  --status-ready: var(--green-40);
+  --status-info: var(--blue-40);
+  --font-main: var(--font-sans);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg-page: var(--gray-14);
+    --bg-surface: var(--gray-21a);
+    --bg-elevated: var(--gray-25);
+    --bg-subtle: var(--gray-19);
+    --text-main: var(--gray-96b);
+    --text-secondary: var(--gray-88);
+    --text-muted: var(--gray-77);
+    --border-color: var(--gray-35);
+    --border-subtle: var(--gray-28);
+    --border-focus: var(--gray-88);
+    --color-primary-light: color-mix(in srgb, var(--color-primary) 18%, var(--bg-surface));
+    --color-secondary-light: var(--green-23);
+    --color-secondary-hover: var(--green-85a);
+    --color-danger: var(--red-73);
+    --color-danger-light: var(--red-21);
+    --color-warning: var(--amber-81);
+    --status-received: var(--orange-83);
+    --status-preparing: var(--amber-87);
+    --status-ready: var(--green-85);
+    --status-info: var(--blue-78);
+  }
+}
+
+/* Platform surface (body[data-marmitaflow]) */
+body[data-marmitaflow] {
+  --p4-orange: var(--orange-63);
+  --p4-ember: var(--gray-9);
+  --p4-on-orange: var(--stone-9);
+  --p4-paper: var(--gray-99);
+  --p4-panel: var(--white);
+  --p4-subtle: var(--gray-94);
+  --p4-ink: var(--gray-13);
+  --p4-muted: var(--stone-38);
+  --p4-line: var(--gray-87);
+  --p4-control: var(--stone-51);
+  --p4-home-bg: var(--stone-98a);
+  --p4-accent: var(--orange-40a);
+  --p4-accent-soft: var(--stone-96);
+  --p4-danger: var(--red-37);
+  --p4-danger-soft: var(--gray-96);
+  --p4-success: var(--green-37);
+  --p4-success-soft: var(--stone-94);
+  --p4-accent-inverse: var(--orange-78);
+  --p4-type: Manrope, "Segoe UI", sans-serif;
+  --p4-ui: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --p4-wrap: min(100% - clamp(32px, 7vw, 128px), 1320px);
+  --font-sans: var(--p4-ui);
+  --font-heading: var(--p4-type);
+  --font-main: var(--p4-ui);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-marmitaflow] {
+    --p4-paper: var(--gray-13);
+    --p4-panel: var(--gray-18);
+    --p4-subtle: var(--gray-23);
+    --p4-ink: var(--gray-96c);
+    --p4-muted: var(--stone-81);
+    --p4-line: var(--stone-32);
+    --p4-control: var(--stone-64);
+    --p4-home-bg: var(--p4-ember);
+    --p4-accent: var(--p4-accent-inverse);
+    --p4-accent-soft: var(--orange-23);
+    --p4-danger: var(--red-78);
+    --p4-danger-soft: var(--stone-22);
+    --p4-success: var(--green-84);
+    --p4-success-soft: var(--stone-23);
+  }
+}
+
+/* Purchase frame */
+body[data-marmitaflow] {
+  --mf-platform-brand: var(--orange-63);
+  --mf-panel-size: 710px;
+  --mf-edge: clamp(18px, 3vw, 34px);
+  --mf-scrim: rgb(22 18 16 / .49);
+}
+
+/* Boot skeleton and fixed-color accents used from JS */
+body[data-marmitaflow] {
+  --skeleton: var(--gray-91);
+  --skeleton-hi: var(--gray-94);
+  --accent-orange: var(--orange-64);
+  --accent-blue: var(--blue-56);
+  --qr-surface: var(--white);
+  --on-accent: var(--white);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-marmitaflow] {
+    --skeleton: var(--gray-18);
+    --skeleton-hi: var(--stone-27);
+  }
+}

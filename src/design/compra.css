@@ -1,11 +1,4 @@
 /* Platform defaults apply outside the consumer surface. Tenant roles only exist inside it. */
-body[data-marmitaflow] {
-  --mf-platform-brand: #ff6b00;
-  --mf-scrim: rgb(24 22 20 / .43);
-  --mf-panel-size: 590px;
-  --mf-edge: clamp(20px, 3.3vw, 36px);
-}
-
 body[data-marmitaflow]:not([data-page="cardapio"]) :is(#global-header, #view-root) {
   --bg-page: var(--p4-paper);
   --bg-surface: var(--p4-panel);
@@ -376,11 +369,6 @@ body[data-marmitaflow]:is([data-purchase-open], :has([data-exiting])):not([data-
 
 
 /* Proposta 4: shared purchase frame, wide builder and tenant colors. */
-body[data-marmitaflow] {
-  --mf-panel-size: 710px;
-  --mf-edge: clamp(18px, 3vw, 34px);
-  --mf-scrim: rgb(22 18 16 / .49);
-}
 [data-marmitaflow] #view-root[data-mf-consumer] .restaurant-site-wrapper .restaurant-title-line h1 { font-weight: 800; letter-spacing: -.072em; }
 body[data-marmitaflow] [data-mf-consumer] :is(.btn-add-dish, .btn-cart-trigger, .mobile-floating-cart-pill, .btn-primary),
 body[data-marmitaflow] [data-exiting] .btn-primary { border-color: var(--mf-brand-outline); font-weight: 800; }
@@ -440,13 +428,14 @@ body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body h4 { 
 .p4-tracker-node { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--mf-control); border-radius: 50%; background: var(--mf-surface); color: var(--mf-muted); font-weight: 800; }
 .p4-tracker [data-reached] .p4-tracker-node { background: var(--mf-brand-action); color: var(--mf-brand-on-action); border-color: var(--mf-brand-outline); }
 .p4-tracker li > div { min-width: 0; }
-@media (min-width: 721px) {
+.tracker-cancelled-notice { display: grid; gap: 4px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--p4-danger); border-radius: 6px; background: var(--p4-danger-soft); color: var(--p4-danger); font-size: .88rem; }
+@media (min-width: 641px) {
   body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .68fr); gap: 10px 19px; align-content: start; }
   body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body > div { grid-column: 1; min-width: 0; }
   body[data-marmitaflow] [data-purchase-layer="checkout"] .demo-notice { grid-column: 1 / -1; }
   .p4-checkout-summary { grid-column: 2; grid-row: 2 / span 2; align-self: start; position: sticky; top: 0; }
 }
-@media(max-width: 720px) {
+@media (max-width: 640px) {
   body[data-marmitaflow] .modal-overlay[data-purchase-layer],
   body[data-marmitaflow] [data-purchase-layer="montagem"] { padding: 0; align-items: flex-end; justify-content: stretch; }
   body[data-marmitaflow] .modal-overlay[data-purchase-layer]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
@@ -466,7 +455,7 @@ body[data-marmitaflow] [data-purchase-layer="checkout"] .modal-scroll-body h4 { 
   body[data-marmitaflow] [data-purchase-layer] .mf-expand-panel { display: grid; position: absolute; inset: 0 auto auto 50%; translate: -50% 0; min-width: 48px; min-height: 24px; }
   .p4-tracker li { min-height: 61px; }
 }
-@media (min-width: 721px) {
+@media (min-width: 641px) {
   body[data-marmitaflow] .modal-overlay[data-purchase-layer="montagem"] { justify-content: center; align-items: center; padding: 22px; }
   body[data-marmitaflow] .modal-overlay[data-purchase-layer="montagem"]:is(#modal-cart-overlay, [data-purchase-layer]) > .modal-content-card {
     width: min(100%, 1020px); height: min(780px, 92dvh); max-height: 92dvh; border-radius: 14px;
