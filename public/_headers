@@ -1,0 +1,11 @@
+# Cabeçalhos de segurança das páginas e assets (aplicados pela Cloudflare no preview e no deploy).
+# As respostas de /api/* saem do Worker e definem os próprios cabeçalhos em server/index.js.
+# style-src 'unsafe-inline': a interface usa atributos style="" e cores do restaurante aplicadas em tempo de execução.
+# img-src https: logos e banners dos restaurantes podem estar em qualquer URL https.
+# worker-src blob: o canvas-confetti desenha em um Web Worker criado a partir de um blob.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
